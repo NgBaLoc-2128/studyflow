@@ -1810,6 +1810,25 @@
     } else {
       loadGateAndRoute();
     }
+    // ===== ĐỒNG BỘ HUB GIAI ĐOẠN 4 LÊN FIRESTORE =====
+onAuthStateChanged(auth, (user) => {
+  if (!user || !isAdminUser(user)) return;
+  const p4Ref = doc(db, "users", user.uid, "studyflow", "phase4_hub");
+
+  window.__sfP4Push = async () => {
+    try {
+      await setDoc(p4Ref, window.__sfP4GetLocal(), { merge: true });
+    } catch (e) {
+      console.warn("Lỗi đồng bộ P4:", e);
+    }
+  };
+
+  onSnapshot(p4Ref, (snap) => {
+    if (snap.exists() && window.__sfP4ApplyRemote) {
+      window.__sfP4ApplyRemote(snap.data());
+    }
+  });
+});
   </script>
   <!-- ===== STUDYFLOW PHASE 4: DROP-IN HUB ===== -->
 <style>
@@ -2143,5 +2162,51 @@
 })();
 </script>
 <!-- ===== END STUDYFLOW PHASE 4 ===== -->
+  <!-- ===== STUDYFLOW PHASE 4: FIRESTORE SYNC ===== -->
+<script>
+(() => {
+  const P4_KEYS = ['studyflow_p4_tasks', 'studyflow_p4_sources', 'studyflow_p4_scratchpad'];
+  let remoteFlag = false;
+  let timer = null;
+
+  const _origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(key, val) {
+    _origSetItem(key, val);
+    if (!remoteFlag && P4_KEYS.includes(key)) {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (window.__sfP4Push) window.__sfP4Push();
+      }, 800);
+    }
+  };
+
+  window.__sfP4ApplyRemote = function(data) {
+    if (!data) return;
+    remoteFlag = true;
+    try {
+      P4_KEYS.forEach(k => {
+        if (typeof data[k] === 'string' && localStorage.getItem(k) !== data[k]) {
+          _origSetItem(k, data[k]);
+        }
+      });
+      const pad = document.getElementById('p4-pad-text');
+      if (pad && document.activeElement !== pad && typeof data.studyflow_p4_scratchpad === 'string') {
+        pad.value = data.studyflow_p4_scratchpad;
+      }
+      document.getElementById('p4-s-filter')?.dispatchEvent(new Event('input'));
+    } finally {
+      remoteFlag = false;
+    }
+  };
+
+  window.__sfP4GetLocal = function() {
+    const out = {};
+    P4_KEYS.forEach(k => { out[k] = localStorage.getItem(k) || ''; });
+    out.updatedAt = Date.now();
+    return out;
+  };
+})();
+</script>
+<!-- ===== END PHASE 4 SYNC BRIDGE ===== -->
 </body>
 </html>
