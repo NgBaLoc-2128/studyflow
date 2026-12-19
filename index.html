@@ -551,6 +551,10 @@
     }
     .error-msg { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; }
   </style>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
   <div class="aurora-bg" aria-hidden="true">
@@ -2208,5 +2212,58 @@ onAuthStateChanged(auth, (user) => {
 })();
 </script>
 <!-- ===== END PHASE 4 SYNC BRIDGE ===== -->
+  <!-- ===== STUDYFLOW PHASE 5: MOBILE & LITE MODE ===== -->
+<style>
+  @media (max-width: 640px) {
+    #sf-p4-fab { right: 14px; bottom: 14px; padding: 11px 15px; font-size: 13px; }
+    #sf-p4-modal { padding: 8px; align-items: flex-end; }
+    .sf-p4-box { max-height: 92vh; border-radius: 18px 18px 12px 12px; }
+    .sf-p4-head, .sf-p4-tabs, .sf-p4-body { padding-left: 12px; padding-right: 12px; }
+    .sf-p4-item { flex-direction: column; align-items: flex-start; }
+    .sf-p4-item .sf-p4-btn { align-self: flex-end; }
+    .sf-p4-input, .sf-p4-select, .sf-p4-textarea { font-size: 16px; }
+  }
+  /* Lite mode cho máy cấu hình thấp / tiết kiệm pin */
+  body.sf-lite, body.sf-lite * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  #sf-lite-btn {
+    margin-left: 8px; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid rgba(148,163,184,.3); background: #1e293b;
+    color: #cbd5e1; font-size: 12px; cursor: pointer;
+  }
+  body.sf-lite #sf-lite-btn { background: #0f766e; color: #fff; border-color: transparent; }
+</style>
+<script>
+(() => {
+  const K_LITE = 'studyflow_p5_lite';
+  const applyLite = (on) => document.body.classList.toggle('sf-lite', on);
+  let isLite = localStorage.getItem(K_LITE) === '1';
+  applyLite(isLite);
+
+  // Tự thêm nút bật/tắt Lite Mode cạnh nút Đóng trong Hub GĐ4
+  const head = document.querySelector('.sf-p4-head');
+  const closeBtn = document.getElementById('sf-p4-close');
+  if (head && closeBtn) {
+    const wrap = document.createElement('div');
+    const liteBtn = document.createElement('button');
+    liteBtn.id = 'sf-lite-btn';
+    liteBtn.type = 'button';
+    liteBtn.textContent = isLite ? '⚡ Lite: BẬT' : '⚡ Lite: TẮT';
+    liteBtn.onclick = () => {
+      isLite = !isLite;
+      localStorage.setItem(K_LITE, isLite ? '1' : '0');
+      applyLite(isLite);
+      liteBtn.textContent = isLite ? '⚡ Lite: BẬT' : '⚡ Lite: TẮT';
+    };
+    wrap.append(liteBtn, closeBtn);
+    head.appendChild(wrap);
+  }
+})();
+</script>
+<!-- ===== END STUDYFLOW PHASE 5 ===== -->
 </body>
 </html>
