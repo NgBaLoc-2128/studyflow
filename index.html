@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StudyFlow — Học tập &amp; Sinh hoạt cá nhân</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: rgba(255, 255, 255, 0.72);
+      --card-solid: #ffffff;
+      --card-border: rgba(255, 255, 255, 0.85);
+      --border: rgba(15, 23, 42, 0.08);
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0ea5e9;
+      --accent-soft: rgba(14, 165, 233, 0.14);
+      --life: #10b981;
+      --life-soft: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+      --blob-1: rgba(56, 189, 248, 0.42);
+      --blob-2: rgba(52, 211, 153, 0.34);
+      --blob-3: rgba(167, 139, 250, 0.32);
+      --blob-4: rgba(253, 186, 116, 0.28);
+      --radius-lg: 28px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #07070a;
+      --card: rgba(18, 18, 24, 0.72);
+      --card-solid: #14141a;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #e4e4e7;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --life: #34d399;
+      --life-soft: rgba(52, 211, 153, 0.15);
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      --blob-1: rgba(14, 165, 233, 0.20);
+      --blob-2: rgba(16, 185, 129, 0.16);
+      --blob-3: rgba(99, 102, 241, 0.22);
+      --blob-4: rgba(56, 189, 248, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+
+    /* Animated Aurora Background */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(78px);
+      animation: floatBlob 18s ease-in-out infinite alternate;
+      transition: background 0.6s ease;
+    }
+    .b1 { width: 46vw; height: 46vw; max-width: 560px; max-height: 560px; top: -14%; left: -10%; background: var(--blob-1); }
+    .b2 { width: 42vw; height: 42vw; max-width: 520px; max-height: 520px; top: 10%; right: -12%; background: var(--blob-2); animation-delay: -5s; }
+    .b3 { width: 48vw; height: 48vw; max-width: 580px; max-height: 580px; bottom: -18%; left: 18%; background: var(--blob-3); animation-delay: -9s; }
+    .b4 { width: 34vw; height: 34vw; max-width: 420px; max-height: 420px; bottom: 8%; right: 8%; background: var(--blob-4); animation-delay: -13s; }
+
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(34px, -28px) scale(1.08); }
+      100% { transform: translate(-24px, 26px) scale(0.95); }
+    }
+
+    .glass {
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow);
+    }
+
+    .hidden { display: none !important; }
+    .privacy-active .sensitive { filter: blur(7px); user-select: none; pointer-events: none; }
+    .privacy-active .sensitive-allow { filter: none; pointer-events: auto; }
+
+    /* Center Auth / Gate Overlay */
+    .gate-screen {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 430px;
+      border-radius: var(--radius-lg);
+      padding: 32px 26px;
+      text-align: center;
+    }
+    .gate-card.shake { animation: shake 0.35s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    .gate-icon { font-size: 46px; margin-bottom: 12px; }
+    .gate-title { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .gate-sub { font-size: 14px; color: var(--muted); line-height: 1.5; margin-bottom: 22px; }
+
+    /* App Shell */
+    .app-shell {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px 16px 96px;
+    }
+    @media (min-width: 768px) {
+      .app-shell { padding: 20px 24px 48px; }
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+      position: sticky;
+      top: 12px;
+      z-index: 40;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 17px;
+    }
+    .clock-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sync-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-solid);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-solid);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+      position: relative;
+    }
+    .icon-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .dot-alert {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 0 2px var(--card-solid);
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.2s ease;
+      font-family: inherit;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-life { background: var(--life); color: #fff; }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); color: var(--danger); border-color: rgba(239, 68, 68, 0.25); }
+    .btn-ghost { background: var(--card-solid); color: var(--text); border-color: var(--border); }
+    .btn-full { width: 100%; }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
+
+    .input, .select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card-solid);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    .input:focus, .select:focus { border-color: var(--accent); }
+
+    /* HOME HUB - BIG 2x2 GRID TILES */
+    .hub-intro {
+      text-align: center;
+      margin: 6px 0 22px;
+    }
+    .hub-intro h1 {
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 6px;
+    }
+    .hub-intro p { font-size: 14px; color: var(--muted); }
+
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 520px) {
+      .hub-grid { gap: 12px; }
+    }
+    .hub-tile {
+      position: relative;
+      min-height: 205px;
+      padding: 26px 24px;
+      border-radius: var(--radius-lg);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+      color: var(--text);
+      font-family: inherit;
+    }
+    @media (min-width: 768px) {
+      .hub-tile { min-height: 235px; padding: 32px; }
+    }
+    .hub-tile:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .tile-icon { font-size: 42px; line-height: 1; margin-bottom: 14px; }
+    .tile-title { font-size: clamp(19px, 2.5vw, 24px); font-weight: 800; margin-bottom: 6px; }
+    .tile-sub { font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .tile-pill {
+      display: inline-flex;
+      align-self: flex-start;
+      margin-top: 16px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .tile-pill.life { background: var(--life-soft); color: var(--life); }
+
+    /* Subpage Header */
+    .sub-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .sub-title { font-size: 22px; font-weight: 800; }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 820px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+    .panel {
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+    .panel h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Pomodoro */
+    .pomo-time {
+      font-size: clamp(48px, 10vw, 68px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      text-align: center;
+      margin: 8px 0 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .pomo-controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .night-tip {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-align: center;
+    }
+
+    /* Chips & Lists */
+    .chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-solid);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .row-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .row-form .input { flex: 1; min-width: 160px; }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+    }
+    .item-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+    .item-title { font-size: 14px; font-weight: 600; word-break: break-word; }
+    .item-title.done { text-decoration: line-through; color: var(--muted); }
+    .item-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .tag.high { background: rgba(239, 68, 68, 0.14); color: var(--danger); }
+    .tag.life { background: var(--life-soft); color: var(--life); }
+    .tag.warn { background: rgba(245, 158, 11, 0.16); color: var(--warn); }
+
+    /* Progress bar */
+    .progress-wrap {
+      height: 12px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--life), var(--accent));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Security stats */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      padding: 14px 10px;
+      border-radius: 14px;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .stat-num { font-size: 24px; font-weight: 800; }
+    .stat-label { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+    .device-card, .log-row {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .device-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Bottom Navigation (Mobile) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px;
+      border-radius: 20px;
+      z-index: 50;
+    }
+    @media (min-width: 768px) {
+      .bottom-nav { display: none; }
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 8px 4px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 18px; }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+    html[data-theme="dark"] .toast { background: #e4e4e7; color: #09090b; }
+
+    .checkbox {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .code-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--border);
+      word-break: break-all;
+    }
+    .error-msg { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="blob b4"></div>
+  </div>
+
+  <!-- 1. BLOCKED DEVICE SCREEN -->
+  <section id="blockedScreen" class="gate-screen hidden">
+    <div class="gate-card glass">
+      <div class="gate-icon">⛔</div>
+      <h1 class="gate-title">Thiết bị đã bị khóa</h1>
+      <p class="gate-sub">Quản trị viên đã chặn quyền truy cập StudyFlow trên thiết bị này. Vui lòng liên hệ chủ sở hữu để mở khóa.</p>
+      <div class="muted">Mã thiết bị: <span id="blockedDeviceId" class="code-inline"></span></div>
+    </div>
+  </section>
+
+  <!-- 2. PASSCODE GATE SCREEN -->
+  <section id="passcodeScreen" class="gate-screen hidden">
+    <div id="passcodeCard" class="gate-card glass">
+      <div class="gate-icon">🔐</div>
+      <h1 class="gate-title">StudyFlow</h1>
+      <p class="gate-sub">Nhập mật khẩu cổng để mở khóa màn hình đăng nhập Google.</p>
+      <form id="passcodeForm">
+        <input id="passcodeInput" type="password" class="input" placeholder="Nhập mật khẩu cổng..." autocomplete="current-password" required />
+        <button id="passcodeSubmitBtn" type="submit" class="btn btn-primary btn-full" style="margin-top: 12px;">Mở khóa</button>
+      </form>
+      <div id="passcodeError" class="error-msg"></div>
+      <button id="bypassOfflineBtn" type="button" class="btn btn-ghost btn-sm hidden" style="margin-top: 8px;">Dùng thử Offline (chưa cấu hình Firebase)</button>
+    </div>
+  </section>
+
+  <!-- 3. GOOGLE LOGIN SCREEN -->
+  <section id="authScreen" class="gate-screen hidden">
+    <div class="gate-card glass">
+      <div class="gate-icon">🚀</div>
+      <h1 class="gate-title">Đăng nhập StudyFlow</h1>
+      <p class="gate-sub">Đồng bộ dữ liệu học tập IUH, IELTS và lịch sinh hoạt giữa laptop &amp; điện thoại qua Firebase.</p>
+      <button id="googleLoginBtn" type="button" class="btn btn-primary btn-full">Đăng nhập bằng Google</button>
+      <button id="offlineDemoBtn" type="button" class="btn btn-ghost btn-full" style="margin-top: 10px;">Dùng tạm trên máy này (Offline)</button>
+      <div id="authError" class="error-msg"></div>
+    </div>
+  </section>
+
+  <!-- 4. UNAUTHORIZED ACCOUNT SCREEN -->
+  <section id="unauthScreen" class="gate-screen hidden">
+    <div class="gate-card glass">
+      <div class="gate-icon">🛡️</div>
+      <h1 class="gate-title">Không có quyền truy cập</h1>
+      <p class="gate-sub">Tài khoản <strong id="unauthEmail"></strong> không phải chủ sở hữu của StudyFlow này.</p>
+      <button id="unauthLogoutBtn" type="button" class="btn btn-danger btn-full">Đăng xuất</button>
+    </div>
+  </section>
+
+  <!-- 5. MAIN APP SHELL -->
+  <main id="appShell" class="app-shell hidden">
+    <header class="topbar glass">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <button id="brandBtn" type="button" class="brand">⚡ StudyFlow</button>
+        <span id="clockBadge" class="clock-pill">--:--</span>
+      </div>
+      <div class="top-actions">
+        <span id="syncBadge" class="sync-badge">⚪ Ngoại tuyến</span>
+        <button id="privacyBtn" type="button" class="icon-btn" title="Chế độ riêng tư (làm mờ)">👁️</button>
+        <button id="themeBtn" type="button" class="icon-btn" title="Đổi giao diện (Tự động / Sáng / Đen)">🌓</button>
+        <button id="settingsShortcutBtn" type="button" class="icon-btn" title="Cài đặt &amp; Bảo mật">
+          ⚙️
+          <span id="alertDotHeader" class="dot-alert hidden"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- TAB: HOME HUB (DEFAULT MINIMAL) -->
+    <section id="tab-home">
+      <div class="hub-intro">
+        <h1 id="hubGreeting">Chào buổi chiều 👋</h1>
+        <p>Chọn không gian bạn muốn mở ngay bây giờ.</p>
+      </div>
+      <div class="hub-grid">
+        <button type="button" class="hub-tile glass" data-nav="focus">
+          <div>
+            <div class="tile-icon">🎯</div>
+            <div class="tile-title">Focus</div>
+            <div class="tile-sub">Pomodoro, Task IUH, ôn IELTS &amp; Đồ án nhóm.</div>
+          </div>
+          <span id="hubFocusPill" class="tile-pill">0/0 xong</span>
+        </button>
+
+        <button type="button" class="hub-tile glass" data-nav="sources">
+          <div>
+            <div class="tile-icon">📚</div>
+            <div class="tile-title">Học liệu</div>
+            <div class="tile-sub">Kho link Drive, YouTube &amp; Academic Study Hub.</div>
+          </div>
+          <span id="hubSourcesPill" class="tile-pill">0 nguồn</span>
+        </button>
+
+        <button type="button" class="hub-tile glass sensitive" data-nav="lifestyle">
+          <div>
+            <div class="tile-icon">💪</div>
+            <div class="tile-title">Lifestyle</div>
+            <div class="tile-sub">Gym 4 buổi/tuần, tăng cân 74 → 80 kg, Sleep 01:30.</div>
+          </div>
+          <span id="hubLifePill" class="tile-pill life">74.0 kg</span>
+        </button>
+
+        <button type="button" class="hub-tile glass" data-nav="settings" style="position:relative;">
+          <span id="alertDotHub" class="dot-alert hidden" style="top:18px;right:18px;width:11px;height:11px;"></span>
+          <div>
+            <div class="tile-icon">🛡️</div>
+            <div class="tile-title">Tổng quan</div>
+            <div class="tile-sub">Tài khoản, Bảo mật Admin, Thiết bị &amp; Sao lưu JSON.</div>
+          </div>
+          <span id="hubSettingsPill" class="tile-pill">v2.1.0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB: FOCUS -->
+    <section id="tab-focus" class="hidden">
+      <div class="sub-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" class="btn btn-ghost btn-sm" data-nav="home">← Trang chủ</button>
+          <h2 class="sub-title">🎯 Focus</h2>
+        </div>
+        <span id="pomoCountBadge" class="tag">Hôm nay: 0 phiên</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel glass">
+          <h3>Bộ đếm Pomodoro <span class="muted">25 / 5 phút</span></h3>
+          <div id="pomoDisplay" class="pomo-time">25:00</div>
+          <div class="pomo-controls">
+            <button id="pomoStartBtn" type="button" class="btn btn-primary">Bắt đầu</button>
+            <button id="pomoResetBtn" type="button" class="btn btn-ghost">Đặt lại</button>
+            <button id="pomoModeBtn" type="button" class="btn btn-ghost">Nghỉ 5p</button>
+          </div>
+          <div id="smartNightTip" class="night-tip hidden">
+            🌙 Smart Night Focus: Đã qua 22:30 — giữ phiên 25 phút để kịp nghỉ trước 01:30 sáng.
+          </div>
+        </div>
+
+        <div class="panel glass">
+          <h3>Danh sách Task</h3>
+          <form id="taskForm" class="row-form">
+            <input id="taskTitleInput" type="text" class="input" placeholder="Thêm việc cần làm (VD: Ôn Laplace)..." required />
+            <select id="taskCategorySelect" class="select" style="width:auto;min-width:110px;">
+              <option value="IUH">IUH</option>
+              <option value="IELTS">IELTS</option>
+              <option value="PROJECT">Đồ án</option>
+            </select>
+            <select id="taskPrioritySelect" class="select" style="width:auto;min-width:105px;">
+              <option value="normal">Bình thường</option>
+              <option value="high">Ưu tiên cao</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Thêm</button>
+          </form>
+          <div id="taskFilterChips" class="chips">
+            <button type="button" class="chip active" data-filter="ALL">Tất cả</button>
+            <button type="button" class="chip" data-filter="IUH">IUH</button>
+            <button type="button" class="chip" data-filter="IELTS">IELTS</button>
+            <button type="button" class="chip" data-filter="PROJECT">Đồ án</button>
+          </div>
+          <div id="taskList" class="item-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: ACADEMIC SOURCES (PREVIEW HOOK FOR PHASE 4) -->
+    <section id="tab-sources" class="hidden">
+      <div class="sub-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" class="btn btn-ghost btn-sm" data-nav="home">← Trang chủ</button>
+          <h2 class="sub-title">📚 Học liệu</h2>
+        </div>
+        <span class="tag">Hoàn thiện nâng cao ở Giai đoạn 4</span>
+      </div>
+      <div class="panel glass">
+        <h3>Kho học liệu hiện có</h3>
+        <div id="sourcesPreviewList" class="item-list"></div>
+        <p class="muted" style="margin-top:14px;">Ở <strong>Giai đoạn 4</strong>, tab này sẽ được bổ sung đầy đủ bộ lọc theo môn, thêm/sửa/ghim link sang tab Focus và đổi trạng thái <em>Chưa đọc → Đang học → Đã nắm vững</em>.</p>
+      </div>
+    </section>
+
+    <!-- TAB: LIFESTYLE -->
+    <section id="tab-lifestyle" class="hidden">
+      <div class="sub-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" class="btn btn-ghost btn-sm" data-nav="home">← Trang chủ</button>
+          <h2 class="sub-title">💪 Lifestyle</h2>
+        </div>
+        <span id="sleepCountdown" class="tag warn">Sleep Guard 01:30</span>
+      </div>
+
+      <div class="grid-2 sensitive">
+        <div class="panel glass">
+          <h3>Tiến độ tăng cân (74 → 80 kg) <span id="weightPct" class="tag life">0%</span></h3>
+          <div style="font-size:28px;font-weight:800;"><span id="currentWeightText">74.0</span> <span class="muted" style="font-size:15px;">/ 80.0 kg</span></div>
+          <div class="progress-wrap"><div id="weightBar" class="progress-bar" style="width:0%;"></div></div>
+          <form id="weightForm" class="row-form" style="margin-top:12px;">
+            <input id="weightInput" type="number" step="0.1" min="40" max="150" class="input" placeholder="Nhập cân nặng hôm nay (kg)" required />
+            <button type="submit" class="btn btn-life">Cập nhật</button>
+          </form>
+        </div>
+
+        <div class="panel glass">
+          <h3>Gym 4 buổi/tuần <button id="resetGymBtn" type="button" class="btn btn-ghost btn-sm">Tạo tuần mới</button></h3>
+          <div id="gymList" class="item-list"></div>
+        </div>
+      </div>
+
+      <div class="panel glass sensitive">
+        <h3>Bữa ăn tự nấu <span class="tag warn">Loại trừ: Thịt bò &amp; Cá hồi</span></h3>
+        <form id="mealForm" class="row-form">
+          <input id="mealNameInput" type="text" class="input" placeholder="Thêm món (VD: Ức gà áp chảo + cơm)" required />
+          <input id="mealProteinInput" type="number" min="1" max="120" class="input" style="max-width:120px;" placeholder="Đạm (g)" required />
+          <select id="mealTypeSelect" class="select" style="width:auto;min-width:95px;">
+            <option value="Trưa">Trưa</option>
+            <option value="Tối">Tối</option>
+            <option value="Phụ">Phụ</option>
+          </select>
+          <button type="submit" class="btn btn-life">Thêm</button>
+        </form>
+        <div id="mealError" class="error-msg" style="margin-bottom:6px;margin-top:0;"></div>
+        <div id="mealList" class="item-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB: OVERVIEW, SETTINGS & ADMIN SECURITY -->
+    <section id="tab-settings" class="hidden">
+      <div class="sub-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" class="btn btn-ghost btn-sm" data-nav="home">← Trang chủ</button>
+          <h2 class="sub-title">🛡️ Tổng quan &amp; Bảo mật</h2>
+        </div>
+        <span class="tag">StudyFlow v2.1.0</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel glass">
+          <h3>Tài khoản &amp; Đồng bộ</h3>
+          <div class="muted" style="margin-bottom:8px;">Email: <strong id="accountEmailText">Chế độ Offline</strong></div>
+          <div class="muted" style="margin-bottom:10px;">User UID: <span id="accountUidText" class="code-inline">--</span></div>
+          <div class="muted" style="margin-bottom:12px;">Mã thiết bị này: <span id="currentDeviceText" class="code-inline">--</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="copyUidBtn" type="button" class="btn btn-ghost btn-sm">📋 Copy UID</button>
+            <button id="exportJsonBtn" type="button" class="btn btn-primary btn-sm">⬇️ Xuất JSON</button>
+            <button id="logoutBtn" type="button" class="btn btn-danger btn-sm">🚪 Đăng xuất</button>
+          </div>
+          <p class="muted" style="margin-top:10px;">Chế độ giao diện: <strong id="themeModeLabel">Tự động (5h–23h Sáng, 23h–5h Đen)</strong></p>
+        </div>
+
+        <div class="panel glass">
+          <h3>🔐 Đổi mật khẩu cổng (SHA-256)</h3>
+          <form id="changePasscodeForm">
+            <input id="newPasscodeInput" type="password" class="input" placeholder="Mật khẩu mới (ít nhất 4 ký tự)" minlength="4" required style="margin-bottom:8px;" />
+            <input id="confirmPasscodeInput" type="password" class="input" placeholder="Nhập lại mật khẩu mới" minlength="4" required style="margin-bottom:10px;" />
+            <button type="submit" class="btn btn-primary btn-full">Cập nhật mật khẩu cổng</button>
+          </form>
+          <p class="muted" style="margin-top:10px;">Đổi mật khẩu sẽ tự tăng <code>version</code> để yêu cầu các thiết bị khác nhập lại.</p>
+        </div>
+      </div>
+
+      <!-- ADMIN SECURITY PANEL -->
+      <div id="adminSecurityPanel" class="panel glass">
+        <h3>Giám sát đăng nhập &amp; Thiết bị (Admin)</h3>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div id="statTotalLogins" class="stat-num">0</div>
+            <div class="stat-label">Tổng lượt đăng nhập</div>
+          </div>
+          <div class="stat-box">
+            <div id="statFailed" class="stat-num" style="color:var(--danger);">0</div>
+            <div class="stat-label">Bị chặn / Sai MK</div>
+          </div>
+          <div class="stat-box">
+            <div id="statDevices" class="stat-num" style="color:var(--accent);">0</div>
+            <div class="stat-label">Thiết bị truy cập</div>
+          </div>
+        </div>
+
+        <h3 style="margin-top:12px;">📱 Thiết bị đã kết nối</h3>
+        <div id="devicesList"><div class="muted">Kết nối Firebase để xem danh sách thiết bị thời gian thực.</div></div>
+
+        <h3 style="margin-top:16px;">
+          📋 Nhật ký bảo mật (Audit Log)
+          <button id="clearLogsBtn" type="button" class="btn btn-danger btn-sm">🗑️ Xóa log cũ</button>
+        </h3>
+        <div id="logFilterChips" class="chips">
+          <button type="button" class="chip active" data-logfilter="ALL">Tất cả</button>
+          <button type="button" class="chip" data-logfilter="INFO">Thành công</button>
+          <button type="button" class="chip" data-logfilter="ALERT">Cảnh báo lạ</button>
+        </div>
+        <div id="auditLogsList"><div class="muted">Chưa có nhật ký.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav id="bottomNav" class="bottom-nav glass hidden">
+    <button type="button" class="nav-btn active" data-nav="home"><span class="ico">🏠</span>Trang chủ</button>
+    <button type="button" class="nav-btn" data-nav="focus"><span class="ico">🎯</span>Focus</button>
+    <button type="button" class="nav-btn" data-nav="sources"><span class="ico">📚</span>Học liệu</button>
+    <button type="button" class="nav-btn" data-nav="lifestyle"><span class="ico">💪</span>Lifestyle</button>
+    <button type="button" class="nav-btn" data-nav="settings"><span class="ico">🛡️</span>Admin</button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      query,
+      orderBy,
+      limit,
+      getDocs,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // =========================================================
+    // 1. DÁN CẤU HÌNH FIREBASE & EMAIL CHỦ SỞ HỮU TẠI ĐÂY
+    // =========================================================
+    const firebaseConfig = {
+      apiKey: "PASTE_YOUR_API_KEY",
+      authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
+      projectId: "PASTE_YOUR_PROJECT_ID",
+      storageBucket: "PASTE_YOUR_PROJECT.firebasestorage.app",
+      messagingSenderId: "PASTE_YOUR_SENDER_ID",
+      appId: "PASTE_YOUR_APP_ID"
+    };
+    const ADMIN_EMAIL = "gmail-cua-ban@gmail.com"; // Thay bằng Gmail thật của bạn
+    const ADMIN_UID = ""; // Để trống khi đăng nhập lần đầu, sau đó dán UID của bạn vào đây
+
+    const IS_FIREBASE_READY =
+      firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("PASTE_");
+
+    // Keys LocalStorage
+    const LS_DEVICE_ID = "studyflow_device_id";
+    const LS_GATE_HASH = "studyflow_gate_unlocked_hash";
+    const LS_GATE_VER = "studyflow_gate_version";
+    const LS_LOGIN_AT = "studyflow_session_login_at";
+    const LS_OFFLINE_CACHE = "studyflow_cache_offline";
+    const LS_LOCAL_THEME = "studyflow_theme_mode";
+
+    // Device Info
+    function getOrCreateDeviceId() {
+      let id = localStorage.getItem(LS_DEVICE_ID);
+      if (!id) {
+        id = "dev_" + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2));
+        localStorage.setItem(LS_DEVICE_ID, id);
+      }
+      return id;
+    }
+
+    function detectDeviceName() {
+      const ua = navigator.userAgent;
+      let os = "Thiết bị";
+      if (/Windows/i.test(ua)) os = "Windows";
+      else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+      else if (/Android/i.test(ua)) os = "Android";
+      else if (/Mac OS/i.test(ua)) os = "macOS";
+      else if (/Linux/i.test(ua)) os = "Linux";
+
+      let browser = "Trình duyệt";
+      if (/Edg\//i.test(ua)) browser = "Edge";
+      else if (/Chrome\//i.test(ua)) browser = "Chrome";
+      else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = "Safari";
+      else if (/Firefox\//i.test(ua)) browser = "Firefox";
+      return `${browser} • ${os}`;
+    }
+
+    const DEVICE_ID = getOrCreateDeviceId();
+    const DEVICE_NAME = detectDeviceName();
+
+    // Default Schema v2.1.0
+    function createDefaultState() {
+      const today = new Date().toISOString().slice(0, 10);
+      return {
+        meta: {
+          appVersion: "2.1.0",
+          schemaVersion: "2.1.0",
+          updatedAt: new Date().toISOString(),
+          lastSyncDevice: DEVICE_ID,
+          lastBackupAt: null,
+          changesSinceBackup: 0
+        },
+        settings: {
+          displayName: "StudyFlow",
+          privacyBlur: false
+        },
+        ui: {
+          activeTab: "home",
+          themeMode: localStorage.getItem(LS_LOCAL_THEME) || "auto",
+          darkStartHour: 23,
+          darkEndHour: 5
+        },
+        focus: {
+          pomodoro: { workMin: 25, breakMin: 5, completedToday: 0, lastSessionDate: today },
+          tasks: [
+            { id: "tsk_1", title: "Ôn chương Mạch điện cơ bản", category: "IUH", priority: "high", done: false, createdAt: new Date().toISOString() },
+            { id: "tsk_2", title: "Luyện IELTS Reading Passage 1", category: "IELTS", priority: "normal", done: false, createdAt: new Date().toISOString() }
+          ]
+        },
+        sources: [
+          {
+            id: "src_1",
+            title: "Academic Study Hub (NotebookLM)",
+            url: "https://notebook.google.com/notebook/e374872d-94ce-471a-ad4f-607e55c9412c",
+            category: "NotebookLM",
+            status: "reading",
+            pinned: true
+          }
+        ],
+        lifestyle: {
+          currentWeight: 74.0,
+          goalWeight: 80.0,
+          targetBedtime: "01:30",
+          excludedIngredients: ["thịt bò", "cá hồi"],
+          weightLogs: [{ date: today, kg: 74.0 }],
+          gymSessions: [
+            { id: "gym_1", split: "Upper A", done: false },
+            { id: "gym_2", split: "Lower A", done: false },
+            { id: "gym_3", split: "Upper B", done: false },
+            { id: "gym_4", split: "Lower B", done: false }
+          ],
+          meals: [
+            { id: "meal_1", name: "Ức gà áp chảo + cơm + trứng luộc", type: "Trưa", proteinEst: 42 },
+            { id: "meal_2", name: "Cá basa kho gừng + đậu hũ + canh rau", type: "Tối", proteinEst: 36 }
+          ]
+        },
+        scratchpad: { content: "", updatedAt: new Date().toISOString() }
+      };
+    }
+
+    // App Runtime State
+    let app, auth, db;
+    let currentUser = null;
+    let isOfflineMode = false;
+    let state = createDefaultState();
+    let gateConfig = { enabled: true, passcodeHash: "", version: 1 };
+    let taskFilter = "ALL";
+    let logFilter = "ALL";
+    let saveTimer = null;
+    let unsubState = null;
+    let unsubDevice = null;
+    let unsubDevicesAdmin = null;
+    let unsubLogsAdmin = null;
+    let failedPasscodeTries = 0;
+    let cooldownUntil = 0;
+    let cachedLogs = [];
+    let cachedDevices = [];
+    let isDeviceBlocked = false;
+
+    // Helpers
+    const $ = (id) => document.getElementById(id);
+    function toast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2300);
+    }
+
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function showScreen(name) {
+      ["blockedScreen", "passcodeScreen", "authScreen", "unauthScreen", "appShell"].forEach(id => {
+        $(id).classList.toggle("hidden", id !== name);
+      });
+      $("bottomNav").classList.toggle("hidden", name !== "appShell");
+    }
+
+    function setSyncBadge(status) {
+      const el = $("syncBadge");
+      if (status === "synced") el.textContent = "🟢 Đã đồng bộ";
+      else if (status === "saving") el.textContent = "🟡 Đang lưu...";
+      else el.textContent = "⚪ Ngoại tuyến";
+    }
+
+    // Theme Auto (05:00 - 22:59 Light, 23:00 - 04:59 Dark)
+    function applyTheme() {
+      const now = new Date();
+      const hour = now.getHours();
+      const min = String(now.getMinutes()).padStart(2, "0");
+      const mode = state.ui.themeMode || localStorage.getItem(LS_LOCAL_THEME) || "auto";
+      const isNight = hour >= 23 || hour < 5;
+      const resolved = mode === "auto" ? (isNight ? "dark" : "light") : mode;
+
+      document.documentElement.setAttribute("data-theme", resolved);
+      $("clockBadge").textContent = `${String(hour).padStart(2, "0")}:${min} • ${resolved === "dark" ? "🌙 Đen" : "☀️ Sáng"}`;
+      $("themeModeLabel").textContent =
+        mode === "auto" ? "Tự động (5h–23h Sáng, 23h–5h Đen)" : mode === "light" ? "Luôn sáng" : "Luôn đen OLED";
+
+      let greet = "Chào buổi sáng ☀️";
+      if (hour >= 12 && hour < 18) greet = "Chào buổi chiều 🌤️";
+      else if (hour >= 18 && hour < 23) greet = "Chào buổi tối 🌆";
+      else if (hour >= 23 || hour < 5) greet = "Học khuya giữ sức nha 🌙";
+      $("hubGreeting").textContent = greet;
+
+      $("smartNightTip").classList.toggle("hidden", !(hour >= 22 && now.getMinutes() >= 30 || hour >= 23 || hour < 5));
+      updateSleepCountdown(now);
+    }
+
+    function updateSleepCountdown(now = new Date()) {
+      const target = new Date(now);
+      target.setHours(1, 30, 0, 0);
+      if (now >= target) target.setDate(target.getDate() + 1);
+      const diffMin = Math.max(0, Math.floor((target - now) / 60000));
+      const h = Math.floor(diffMin / 60);
+      const m = diffMin % 60;
+      $("sleepCountdown").textContent = `Còn ${h}g${String(m).padStart(2, "0")}p tới 01:30`;
+    }
+
+    // Navigation
+    function switchTab(tab) {
+      state.ui.activeTab = tab;
+      ["home", "focus", "sources", "lifestyle", "settings"].forEach(t => {
+        $("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.nav === tab);
+      });
+      if (tab === "settings" && currentUser && db) {
+        updateDoc(doc(db, "app_config", "security_stats"), { lastSeenAlertAt: new Date().toISOString() }).catch(() => {});
+        $("alertDotHeader").classList.add("hidden");
+        $("alertDotHub").classList.add("hidden");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Save State (Local Cache + Debounced Firestore Write)
+    function cacheKey() {
+      return currentUser ? `studyflow_cache_${currentUser.uid}` : LS_OFFLINE_CACHE;
+    }
+
+    function saveState() {
+      state.meta.updatedAt = new Date().toISOString();
+      state.meta.lastSyncDevice = DEVICE_ID;
+      state.meta.changesSinceBackup = (state.meta.changesSinceBackup || 0) + 1;
+      localStorage.setItem(cacheKey(), JSON.stringify(state));
+      renderAll();
+
+      if (isOfflineMode || !currentUser || !db || !navigator.onLine) {
+        setSyncBadge("offline");
+        return;
+      }
+
+      setSyncBadge("saving");
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          await setDoc(doc(db, "users", currentUser.uid, "studyflow", "state"), state);
+          setSyncBadge("synced");
+        } catch (err) {
+          console.error(err);
+          setSyncBadge("offline");
+        }
+      }, 1500);
+    }
+
+    // Audit Log & Device Registration
+    async function writeSecurityLog(event, severity, note, email = "", uid = "") {
+      if (!db || isOfflineMode) return;
+      try {
+        await addDoc(collection(db, "security_logs"), {
+          event, severity, deviceId: DEVICE_ID, deviceName: DEVICE_NAME,
+          email: email || (currentUser?.email ?? ""),
+          uid: uid || (currentUser?.uid ?? ""),
+          note,
+          createdAt: new Date().toISOString()
+        });
+      } catch (e) { console.warn("Log skipped:", e.message); }
+    }
+
+    async function touchDevice(extra = {}) {
+      if (!db || isOfflineMode) return;
+      const ref = doc(db, "devices", DEVICE_ID);
+      try {
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          await setDoc(ref, {
+            deviceId: DEVICE_ID,
+            deviceName: DEVICE_NAME,
+            lastEmail: extra.lastEmail || "",
+            lastUid: extra.lastUid || "",
+            loginCount: extra.incLogin ? 1 : 0,
+            failedCount: extra.incFail ? 1 : 0,
+            status: "active",
+            lastActive: new Date().toISOString(),
+            forceLogoutAt: null,
+            createdAt: new Date().toISOString()
+          });
+        } else {
+          const cur = snap.data();
+          await updateDoc(ref, {
+            deviceName: DEVICE_NAME,
+            lastEmail: extra.lastEmail ?? cur.lastEmail,
+            lastUid: extra.lastUid ?? cur.lastUid,
+            loginCount: (cur.loginCount || 0) + (extra.incLogin ? 1 : 0),
+            failedCount: (cur.failedCount || 0) + (extra.incFail ? 1 : 0),
+            lastActive: new Date().toISOString()
+          });
+        }
+      } catch (e) { console.warn("Device update skipped:", e.message); }
+    }
+
+    function watchCurrentDevice() {
+      if (!db || unsubDevice) return;
+      unsubDevice = onSnapshot(doc(db, "devices", DEVICE_ID), async (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        const loginAt = localStorage.getItem(LS_LOGIN_AT);
+
+        if (data.status === "blocked") {
+          isDeviceBlocked = true;
+          clearGateSession();
+          if (auth && currentUser) await signOut(auth);
+          $("blockedDeviceId").textContent = DEVICE_ID;
+          showScreen("blockedScreen");
+          return;
+        }
+        isDeviceBlocked = false;
+
+        if (data.forceLogoutAt && loginAt && data.forceLogoutAt > loginAt) {
+          clearGateSession();
+          toast("Thiết bị đã bị Admin đẩy ra khỏi phiên đăng nhập.");
+          if (auth && currentUser) await signOut(auth);
+          showScreen("passcodeScreen");
+        }
+      }, (err) => console.warn("Device watch error:", err.message));
+    }
+
+    function clearGateSession() {
+      localStorage.removeItem(LS_GATE_HASH);
+      localStorage.removeItem(LS_GATE_VER);
+      localStorage.removeItem(LS_LOGIN_AT);
+    }
+
+    function isAdminUser(user) {
+      if (!user) return false;
+      const emailOk = ADMIN_EMAIL.startsWith("gmail-cua-ban") || user.email === ADMIN_EMAIL;
+      const uidOk = !ADMIN_UID || user.uid === ADMIN_UID;
+      return emailOk && uidOk;
+    }
+
+    // Load Passcode Gate Config
+    async function loadGateAndRoute() {
+      if (!IS_FIREBASE_READY) {
+        $("bypassOfflineBtn").classList.remove("hidden");
+        showScreen("authScreen");
+        return;
+      }
+      try {
+        watchCurrentDevice();
+        const devSnap = await getDoc(doc(db, "devices", DEVICE_ID));
+        if (devSnap.exists() && devSnap.data().status === "blocked") {
+          isDeviceBlocked = true;
+          $("blockedDeviceId").textContent = DEVICE_ID;
+          showScreen("blockedScreen");
+          return;
+        }
+
+        const gateSnap = await getDoc(doc(db, "app_config", "access_gate"));
+        if (gateSnap.exists()) {
+          gateConfig = gateSnap.data();
+        } else {
+          gateConfig = { enabled: false, passcodeHash: "", version: 1 };
+        }
+
+        const savedVer = Number(localStorage.getItem(LS_GATE_VER) || 0);
+        const savedHash = localStorage.getItem(LS_GATE_HASH) || "";
+        const unlocked = !gateConfig.enabled || (savedVer === gateConfig.version && savedHash === gateConfig.passcodeHash);
+
+        if (unlocked) {
+          if (currentUser) startAppForUser(currentUser);
+          else showScreen("authScreen");
+        } else {
+          showScreen("passcodeScreen");
+        }
+      } catch (e) {
+        console.error(e);
+        $("bypassOfflineBtn").classList.remove("hidden");
+        showScreen("authScreen");
+      }
+    }
+
+    // Enter App (Authenticated)
+    async function startAppForUser(user) {
+      if (isDeviceBlocked) return;
+      if (!isAdminUser(user)) {
+        $("unauthEmail").textContent = user.email;
+        await writeSecurityLog("login_blocked", "alert", `Tài khoản lạ bị chặn: ${user.email}`, user.email, user.uid);
+        showScreen("unauthScreen");
+        return;
+      }
+
+      isOfflineMode = false;
+      currentUser = user;
+      $("accountEmailText").textContent = user.email;
+      $("accountUidText").textContent = user.uid;
+      $("currentDeviceText").textContent = DEVICE_ID;
+
+      const cached = localStorage.getItem(cacheKey());
+      if (cached) {
+        try { state = { ...createDefaultState(), ...JSON.parse(cached) }; } catch {}
+      }
+      renderAll();
+      switchTab(state.ui.activeTab || "home");
+      showScreen("appShell");
+
+      if (!localStorage.getItem(LS_LOGIN_AT)) {
+        localStorage.setItem(LS_LOGIN_AT, new Date().toISOString());
+        await touchDevice({ lastEmail: user.email, lastUid: user.uid, incLogin: true });
+        await writeSecurityLog("login_ok", "info", "Đăng nhập Google thành công", user.email, user.uid);
+      }
+
+      // Realtime Single-Document Sync
+      if (unsubState) unsubState();
+      const stateRef = doc(db, "users", user.uid, "studyflow", "state");
+      unsubState = onSnapshot(stateRef, async (snap) => {
+        if (!snap.exists()) {
+          await setDoc(stateRef, state);
+          setSyncBadge("synced");
+          return;
+        }
+        const remote = snap.data();
+        if (remote.meta?.lastSyncDevice !== DEVICE_ID || !localStorage.getItem(cacheKey())) {
+          state = { ...createDefaultState(), ...remote };
+          localStorage.setItem(cacheKey(), JSON.stringify(state));
+          renderAll();
+        }
+        setSyncBadge("synced");
+      }, () => setSyncBadge("offline"));
+
+      // Admin Security Listeners
+      watchAdminSecurity();
+    }
+
+    function watchAdminSecurity() {
+      if (!db || !currentUser || isOfflineMode) return;
+      if (unsubDevicesAdmin) unsubDevicesAdmin();
+      if (unsubLogsAdmin) unsubLogsAdmin();
+
+      unsubDevicesAdmin = onSnapshot(collection(db, "devices"), (snap) => {
+        cachedDevices = snap.docs.map(d => d.data()).sort((a, b) => (b.lastActive || "").localeCompare(a.lastActive || ""));
+        renderSecurityPanel();
+      });
+
+      unsubLogsAdmin = onSnapshot(query(collection(db, "security_logs"), orderBy("createdAt", "desc"), limit(50)), (snap) => {
+        cachedLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderSecurityPanel();
+        const hasNewAlert = cachedLogs.some(l => l.severity === "alert" || l.severity === "warning");
+        $("alertDotHeader").classList.toggle("hidden", !hasNewAlert);
+        $("alertDotHub").classList.toggle("hidden", !hasNewAlert);
+      });
+    }
+
+    // Start Offline Demo
+    function startOfflineMode() {
+      isOfflineMode = true;
+      currentUser = null;
+      const cached = localStorage.getItem(LS_OFFLINE_CACHE);
+      if (cached) {
+        try { state = { ...createDefaultState(), ...JSON.parse(cached) }; } catch {}
+      }
+      $("accountEmailText").textContent = "Chế độ Offline (chỉ lưu máy này)";
+      $("accountUidText").textContent = "Chưa đăng nhập Google";
+      $("currentDeviceText").textContent = DEVICE_ID;
+      setSyncBadge("offline");
+      renderAll();
+      switchTab("home");
+      showScreen("appShell");
+      toast("Đang chạy chế độ Offline trên trình duyệt này.");
+    }
+
+    // Pomodoro Timer
+    let pomoSeconds = 25 * 60;
+    let pomoIsBreak = false;
+    let pomoInterval = null;
+    function renderPomo() {
+      const m = String(Math.floor(pomoSeconds / 60)).padStart(2, "0");
+      const s = String(pomoSeconds % 60).padStart(2, "0");
+      $("pomoDisplay").textContent = `${m}:${s}`;
+      $("pomoCountBadge").textContent = `Hôm nay: ${state.focus.pomodoro.completedToday || 0} phiên`;
+    }
+
+    // Render Functions
+    function renderTasks() {
+      const list = $("taskList");
+      const tasks = state.focus.tasks || [];
+      const doneCount = tasks.filter(t => t.done).length;
+      $("hubFocusPill").textContent = `${doneCount}/${tasks.length} xong`;
+
+      const filtered = taskFilter === "ALL" ? tasks : tasks.filter(t => t.category === taskFilter);
+      list.innerHTML = filtered.length === 0 ? `<div class="muted">Chưa có task nào trong mục này.</div>` : "";
+      filtered.forEach(t => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.innerHTML = `
+          <div class="item-left">
+            <input type="checkbox" class="checkbox" ${t.done ? "checked" : ""} />
+            <div>
+              <div class="item-title ${t.done ? "done" : ""}"></div>
+              <div class="item-meta">${t.category}${t.priority === "high" ? " • Ưu tiên cao" : ""}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="tag ${t.priority === "high" ? "high" : ""}">${t.category}</span>
+            <button type="button" class="btn btn-ghost btn-sm" title="Xóa">✕</button>
+          </div>
+        `;
+        el.querySelector(".item-title").textContent = t.title;
+        el.querySelector(".checkbox").onchange = () => { t.done = !t.done; saveState(); };
+        el.querySelector("button").onclick = () => {
+          state.focus.tasks = state.focus.tasks.filter(x => x.id !== t.id);
+          saveState();
+        };
+        list.appendChild(el);
+      });
+    }
+
+    function renderSourcesPreview() {
+      const sources = state.sources || [];
+      $("hubSourcesPill").textContent = `${sources.length} nguồn`;
+      const el = $("sourcesPreviewList");
+      el.innerHTML = "";
+      sources.forEach(s => {
+        const row = document.createElement("div");
+        row.className = "item";
+        row.innerHTML = `
+          <div class="item-left">
+            <div>
+              <div class="item-title"></div>
+              <div class="item-meta">${s.category} • ${s.status}</div>
+            </div>
+          </div>
+          <a href="${s.url}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration:none;">Mở</a>
+        `;
+        row.querySelector(".item-title").textContent = s.title;
+        el.appendChild(row);
+      });
+    }
+
+    function renderLifestyle() {
+      const cur = Number(state.lifestyle.currentWeight || 74);
+      const goal = Number(state.lifestyle.goalWeight || 80);
+      const pct = Math.max(0, Math.min(100, Math.round(((cur - 74) / (goal - 74)) * 100)));
+      $("currentWeightText").textContent = cur.toFixed(1);
+      $("hubLifePill").textContent = `${cur.toFixed(1)} kg`;
+      $("weightPct").textContent = `${pct}%`;
+      $("weightBar").style.width = `${pct}%`;
+
+      const gymList = $("gymList");
+      gymList.innerHTML = "";
+      state.lifestyle.gymSessions.forEach(g => {
+        const row = document.createElement("div");
+        row.className = "item";
+        row.innerHTML = `
+          <div class="item-left">
+            <input type="checkbox" class="checkbox" ${g.done ? "checked" : ""} />
+            <div class="item-title ${g.done ? "done" : ""}">${g.split}</div>
+          </div>
+          <span class="tag life">${g.done ? "Xong" : "Chưa tập"}</span>
+        `;
+        row.querySelector(".checkbox").onchange = () => { g.done = !g.done; saveState(); };
+        gymList.appendChild(row);
+      });
+
+      const mealList = $("mealList");
+      mealList.innerHTML = "";
+      state.lifestyle.meals.forEach(m => {
+        const row = document.createElement("div");
+        row.className = "item";
+        row.innerHTML = `
+          <div class="item-left">
+            <div>
+              <div class="item-title"></div>
+              <div class="item-meta">${m.type} • ~${m.proteinEst}g đạm</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm">✕</button>
+        `;
+        row.querySelector(".item-title").textContent = m.name;
+        row.querySelector("button").onclick = () => {
+          state.lifestyle.meals = state.lifestyle.meals.filter(x => x.id !== m.id);
+          saveState();
+        };
+        mealList.appendChild(row);
+      });
+    }
+
+    function renderSecurityPanel() {
+      const totalLogins = cachedDevices.reduce((sum, d) => sum + (d.loginCount || 0), 0);
+      const totalFailed = cachedLogs.filter(l => l.event === "passcode_fail" || l.event === "login_blocked").length;
+      $("statTotalLogins").textContent = totalLogins;
+      $("statFailed").textContent = totalFailed;
+      $("statDevices").textContent = cachedDevices.length;
+
+      const dList = $("devicesList");
+      if (!cachedDevices.length) {
+        dList.innerHTML = `<div class="muted">Chưa có thiết bị nào được ghi nhận.</div>`;
+      } else {
+        dList.innerHTML = "";
+        cachedDevices.forEach(d => {
+          const isMe = d.deviceId === DEVICE_ID;
+          const isBlocked = d.status === "blocked";
+          const card = document.createElement("div");
+          card.className = "device-card";
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>${d.deviceName || "Thiết bị"}</strong>
+              <span class="tag ${isBlocked ? "high" : "life"}">${isMe ? "🟢 Thiết bị này" : isBlocked ? "🔴 Đã bị chặn" : "🟢 Hoạt động"}</span>
+            </div>
+            <div class="item-meta" style="margin-top:4px;">${d.lastEmail || "Chưa đăng nhập"} • ${d.loginCount || 0} lượt • ${(d.lastActive || "").slice(0, 16).replace("T", " ")}</div>
+            <div class="device-actions">
+              <button type="button" class="btn btn-ghost btn-sm" data-act="kick" ${isMe ? "disabled" : ""}>🚪 Đẩy ra</button>
+              ${isBlocked
+                ? `<button type="button" class="btn btn-life btn-sm" data-act="unblock">✅ Mở khóa</button>`
+                : `<button type="button" class="btn btn-danger btn-sm" data-act="block" ${isMe ? "disabled" : ""}>${isMe ? "🔒 Khóa tự chặn" : "⛔ Chặn"}</button>`}
+            </div>
+          `;
+          card.querySelectorAll("button").forEach(btn => {
+            btn.onclick = async () => {
+              const act = btn.dataset.act;
+              const nowIso = new Date().toISOString();
+              if (act === "kick") {
+                await updateDoc(doc(db, "devices", d.deviceId), { forceLogoutAt: nowIso });
+                await writeSecurityLog("device_forced_out", "warning", `Admin đẩy thiết bị ${d.deviceName}`);
+                toast("Đã gửi lệnh đẩy thiết bị ra!");
+              } else if (act === "block") {
+                await updateDoc(doc(db, "devices", d.deviceId), { status: "blocked", forceLogoutAt: nowIso });
+                await writeSecurityLog("device_blocked", "alert", `Admin chặn thiết bị ${d.deviceName}`);
+                toast("Đã chặn thiết bị!");
+              } else if (act === "unblock") {
+                await updateDoc(doc(db, "devices", d.deviceId), { status: "active" });
+                await writeSecurityLog("device_unblocked", "info", `Admin mở khóa thiết bị ${d.deviceName}`);
+                toast("Đã mở khóa thiết bị!");
+              }
+            };
+          });
+          dList.appendChild(card);
+        });
+      }
+
+      const lList = $("auditLogsList");
+      const filteredLogs = cachedLogs.filter(l => {
+        if (logFilter === "INFO") return l.severity === "info";
+        if (logFilter === "ALERT") return l.severity === "alert" || l.severity === "warning";
+        return true;
+      });
+      if (!filteredLogs.length) {
+        lList.innerHTML = `<div class="muted">Không có nhật ký phù hợp bộ lọc.</div>`;
+      } else {
+        lList.innerHTML = "";
+        filteredLogs.forEach(l => {
+          const row = document.createElement("div");
+          row.className = "log-row";
+          const dot = l.severity === "alert" ? "🔴" : l.severity === "warning" ? "🟡" : "🟢";
+          row.innerHTML = `
+            <div style="font-size:13.5px;font-weight:600;">${dot} ${(l.createdAt || "").slice(11, 16)} • ${l.note || l.event}</div>
+            <div class="item-meta">${l.deviceName || ""} ${l.email ? "• " + l.email : ""}</div>
+          `;
+          lList.appendChild(row);
+        });
+      }
+    }
+
+    function renderAll() {
+      document.body.classList.toggle("privacy-active", !!state.settings.privacyBlur);
+      applyTheme();
+      renderPomo();
+      renderTasks();
+      renderSourcesPreview();
+      renderLifestyle();
+    }
+
+    // Event Bindings
+    document.querySelectorAll("[data-nav]").forEach(el => {
+      el.onclick = () => switchTab(el.dataset.nav);
+    });
+    $("brandBtn").onclick = () => switchTab("home");
+    $("settingsShortcutBtn").onclick = () => switchTab("settings");
+
+    $("privacyBtn").onclick = () => {
+      state.settings.privacyBlur = !state.settings.privacyBlur;
+      saveState();
+      toast(state.settings.privacyBlur ? "Đã bật làm mờ riêng tư" : "Đã tắt làm mờ riêng tư");
+    };
+
+    $("themeBtn").onclick = () => {
+      const order = ["auto", "light", "dark"];
+      const next = order[(order.indexOf(state.ui.themeMode || "auto") + 1) % order.length];
+      state.ui.themeMode = next;
+      localStorage.setItem(LS_LOCAL_THEME, next);
+      applyTheme();
+      saveState();
+      toast(next === "auto" ? "Giao diện: Tự động (5h–23h)" : next === "light" ? "Giao diện: Sáng" : "Giao diện: Đen OLED");
+    };
+
+    // Passcode Gate Submit
+    $("passcodeForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (Date.now() < cooldownUntil) {
+        $("passcodeError").textContent = "Bạn thử sai nhiều lần, vui lòng chờ 3 giây.";
+        return;
+      }
+      const val = $("passcodeInput").value;
+      const hash = await sha256(val);
+      if (hash === gateConfig.passcodeHash) {
+        failedPasscodeTries = 0;
+        $("passcodeError").textContent = "";
+        localStorage.setItem(LS_GATE_HASH, hash);
+        localStorage.setItem(LS_GATE_VER, String(gateConfig.version));
+        await writeSecurityLog("passcode_ok", "info", "Mở khóa mật khẩu cổng thành công");
+        if (currentUser) startAppForUser(currentUser);
+        else showScreen("authScreen");
+      } else {
+        failedPasscodeTries++;
+        $("passcodeCard").classList.remove("shake");
+        void $("passcodeCard").offsetWidth;
+        $("passcodeCard").classList.add("shake");
+        $("passcodeError").textContent = "Mật khẩu cổng không đúng.";
+        if (failedPasscodeTries >= 5) cooldownUntil = Date.now() + 3000;
+        await touchDevice({ incFail: true });
+        await writeSecurityLog("passcode_fail", "warning", `Nhập sai mật khẩu cổng (lần ${failedPasscodeTries})`);
+      }
+    };
+
+    // Auth Actions
+    $("googleLoginBtn").onclick = async () => {
+      if (!IS_FIREBASE_READY) {
+        $("authError").textContent = "Bạn chưa dán firebaseConfig vào file index.html.";
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        $("authError").textContent = "Lỗi đăng nhập: " + err.message;
+      }
+    };
+    $("offlineDemoBtn").onclick = startOfflineMode;
+    $("bypassOfflineBtn").onclick = startOfflineMode;
+
+    async function performLogout() {
+      if (currentUser && db) {
+        await writeSecurityLog("logout", "info", "Đăng xuất khỏi StudyFlow", currentUser.email, currentUser.uid);
+      }
+      clearGateSession();
+      if (unsubState) { unsubState(); unsubState = null; }
+      if (unsubDevicesAdmin) { unsubDevicesAdmin(); unsubDevicesAdmin = null; }
+      if (unsubLogsAdmin) { unsubLogsAdmin(); unsubLogsAdmin = null; }
+      if (auth && currentUser) await signOut(auth);
+      currentUser = null;
+      isOfflineMode = false;
+      loadGateAndRoute();
+    }
+    $("logoutBtn").onclick = performLogout;
+    $("unauthLogoutBtn").onclick = performLogout;
+
+    $("copyUidBtn").onclick = async () => {
+      const uid = currentUser?.uid || "";
+      if (!uid) return toast("Chưa có UID (bạn đang ở chế độ Offline).");
+      await navigator.clipboard.writeText(uid);
+      toast("Đã copy User UID!");
+    };
+
+    $("exportJsonBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `studyflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      state.meta.lastBackupAt = new Date().toISOString();
+      state.meta.changesSinceBackup = 0;
+      toast("Đã tải file backup JSON!");
+    };
+
+    // Change Passcode (Admin)
+    $("changePasscodeForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (isOfflineMode || !db || !currentUser) return toast("Cần đăng nhập Firebase để đổi mật khẩu cổng.");
+      const p1 = $("newPasscodeInput").value;
+      const p2 = $("confirmPasscodeInput").value;
+      if (p1 !== p2) return toast("Hai mật khẩu không khớp!");
+      const newHash = await sha256(p1);
+      const nextVer = (gateConfig.version || 1) + 1;
+      await setDoc(doc(db, "app_config", "access_gate"), {
+        enabled: true,
+        passcodeHash: newHash,
+        version: nextVer,
+        updatedAt: new Date().toISOString()
+      });
+      gateConfig = { enabled: true, passcodeHash: newHash, version: nextVer };
+      localStorage.setItem(LS_GATE_HASH, newHash);
+      localStorage.setItem(LS_GATE_VER, String(nextVer));
+      $("newPasscodeInput").value = "";
+      $("confirmPasscodeInput").value = "";
+      toast(`Đã cập nhật mật khẩu cổng (v${nextVer})!`);
+    };
+
+    // Clear old audit logs (Admin)
+    $("clearLogsBtn").onclick = async () => {
+      if (!db || isOfflineMode) return;
+      const snap = await getDocs(query(collection(db, "security_logs"), orderBy("createdAt", "desc")));
+      const toDelete = snap.docs.slice(10);
+      await Promise.all(toDelete.map(d => deleteDoc(d.ref)));
+      toast(`Đã xóa ${toDelete.length} log cũ (giữ lại 10 log mới nhất).`);
+    };
+
+    // Task Form & Filters
+    $("taskForm").onsubmit = (e) => {
+      e.preventDefault();
+      const title = $("taskTitleInput").value.trim();
+      if (!title) return;
+      state.focus.tasks.unshift({
+        id: "tsk_" + Date.now(),
+        title,
+        category: $("taskCategorySelect").value,
+        priority: $("taskPrioritySelect").value,
+        done: false,
+        createdAt: new Date().toISOString()
+      });
+      $("taskTitleInput").value = "";
+      saveState();
+    };
+    $("taskFilterChips").querySelectorAll(".chip").forEach(btn => {
+      btn.onclick = () => {
+        taskFilter = btn.dataset.filter;
+        $("taskFilterChips").querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c === btn));
+        renderTasks();
+      };
+    });
+    $("logFilterChips").querySelectorAll(".chip").forEach(btn => {
+      btn.onclick = () => {
+        logFilter = btn.dataset.logfilter;
+        $("logFilterChips").querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c === btn));
+        renderSecurityPanel();
+      };
+    });
+
+    // Pomodoro Controls
+    $("pomoStartBtn").onclick = () => {
+      if (pomoInterval) {
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+        $("pomoStartBtn").textContent = "Tiếp tục";
+        return;
+      }
+      $("pomoStartBtn").textContent = "Tạm dừng";
+      pomoInterval = setInterval(() => {
+        if (pomoSeconds > 0) {
+          pomoSeconds--;
+          renderPomo();
+        } else {
+          clearInterval(pomoInterval);
+          pomoInterval = null;
+          if (!pomoIsBreak) {
+            state.focus.pomodoro.completedToday = (state.focus.pomodoro.completedToday || 0) + 1;
+            saveState();
+            toast("Hoàn thành 1 phiên tập trung! Nghỉ 5 phút nhé.");
+          } else {
+            toast("Hết giờ nghỉ, sẵn sàng phiên mới!");
+          }
+          pomoIsBreak = !pomoIsBreak;
+          pomoSeconds = (pomoIsBreak ? 5 : 25) * 60;
+          $("pomoStartBtn").textContent = "Bắt đầu";
+          renderPomo();
+        }
+      }, 1000);
+    };
+    $("pomoResetBtn").onclick = () => {
+      clearInterval(pomoInterval);
+      pomoInterval = null;
+      pomoSeconds = (pomoIsBreak ? 5 : 25) * 60;
+      $("pomoStartBtn").textContent = "Bắt đầu";
+      renderPomo();
+    };
+    $("pomoModeBtn").onclick = () => {
+      clearInterval(pomoInterval);
+      pomoInterval = null;
+      pomoIsBreak = !pomoIsBreak;
+      pomoSeconds = (pomoIsBreak ? 5 : 25) * 60;
+      $("pomoModeBtn").textContent = pomoIsBreak ? "Học 25p" : "Nghỉ 5p";
+      $("pomoStartBtn").textContent = "Bắt đầu";
+      renderPomo();
+    };
+
+    // Lifestyle Forms
+    $("weightForm").onsubmit = (e) => {
+      e.preventDefault();
+      const kg = parseFloat($("weightInput").value);
+      if (isNaN(kg)) return;
+      state.lifestyle.currentWeight = kg;
+      state.lifestyle.weightLogs.push({ date: new Date().toISOString().slice(0, 10), kg });
+      $("weightInput").value = "";
+      saveState();
+      toast(`Đã cập nhật cân nặng: ${kg.toFixed(1)} kg`);
+    };
+    $("resetGymBtn").onclick = () => {
+      state.lifestyle.gymSessions.forEach(g => g.done = false);
+      saveState();
+      toast("Đã tạo lại lịch Gym 4 buổi tuần mới!");
+    };
+    $("mealForm").onsubmit = (e) => {
+      e.preventDefault();
+      const name = $("mealNameInput").value.trim();
+      const lower = name.toLowerCase();
+      if (lower.includes("bò") || lower.includes("beef") || lower.includes("cá hồi") || lower.includes("salmon")) {
+        $("mealError").textContent = "Bộ lọc cá nhân đang loại trừ thịt bò và cá hồi!";
+        return;
+      }
+      $("mealError").textContent = "";
+      state.lifestyle.meals.unshift({
+        id: "meal_" + Date.now(),
+        name,
+        type: $("mealTypeSelect").value,
+        proteinEst: Number($("mealProteinInput").value || 25)
+      });
+      $("mealNameInput").value = "";
+      $("mealProteinInput").value = "";
+      saveState();
+    };
+
+    // Boot Sequence
+    applyTheme();
+    setInterval(applyTheme, 60000);
+
+    if (IS_FIREBASE_READY) {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        loadGateAndRoute();
+      });
+    } else {
+      loadGateAndRoute();
+    }
+  </script>
+</body>
+</html>
