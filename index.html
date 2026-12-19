@@ -551,10 +551,16 @@
     }
     .error-msg { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; }
   </style>
-  <link rel="manifest" href="manifest.json">
+ <!-- ===== STUDYFLOW PWA 1.1 META ===== -->
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
 <meta name="theme-color" content="#0f172a">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="StudyFlow">
+<!-- ===== END PWA 1.1 META ===== -->
 </head>
 <body>
   <div class="aurora-bg" aria-hidden="true">
@@ -2265,5 +2271,182 @@ onAuthStateChanged(auth, (user) => {
 })();
 </script>
 <!-- ===== END STUDYFLOW PHASE 5 ===== -->
+  <!-- ===== STUDYFLOW PWA 1.1: SW & INSTALL BUTTON ===== -->
+<style>
+  #sf-pwa-install-btn {
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(6, 182, 212, 0.28));
+    color: #e0f2fe;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-left: 6px;
+    white-space: nowrap;
+  }
+  #sf-pwa-install-btn:hover {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.45), rgba(6, 182, 212, 0.45));
+  }
+  #sf-pwa-guide {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    color: #cbd5e1;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  #sf-pwa-guide.show { display: block; }
+  #sf-pwa-update-toast {
+    display: none;
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 10000;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #1e293b;
+    color: #f1f5f9;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    font: 500 13px/1.4 system-ui, -apple-system, sans-serif;
+    align-items: center;
+    gap: 10px;
+  }
+  #sf-pwa-update-toast.show { display: flex; }
+  #sf-pwa-update-btn {
+    padding: 5px 10px;
+    border: none;
+    border-radius: 8px;
+    background: #0ea5e9;
+    color: #fff;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+  }
+</style>
+
+<div id="sf-pwa-update-toast" role="status" aria-live="polite">
+  <span>Có bản StudyFlow mới.</span>
+  <button id="sf-pwa-update-btn" type="button">Cập nhật</button>
+</div>
+
+<script>
+(() => {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+  let deferredPrompt = null;
+  let installBtn = null;
+  let guideBox = null;
+
+  function mountInstallButton() {
+    const backupTab = document.getElementById('p4-tab-backup');
+    if (backupTab && !document.getElementById('sf-pwa-install-btn')) {
+      const row = document.createElement('div');
+      row.className = 'sf-p4-row';
+      row.style.marginTop = '12px';
+
+      installBtn = document.createElement('button');
+      installBtn.id = 'sf-pwa-install-btn';
+      installBtn.type = 'button';
+      installBtn.textContent = '📲 Cài StudyFlow về máy';
+      installBtn.style.marginLeft = '0';
+
+      if (isStandalone) {
+        installBtn.style.display = 'none';
+      }
+
+      guideBox = document.createElement('div');
+      guideBox.id = 'sf-pwa-guide';
+      guideBox.innerHTML =
+        '<strong>Hướng dẫn cài thủ công:</strong><br>' +
+        '• <strong>Android (Chrome / Samsung Internet):</strong> bấm menu <b>⋮</b> → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.<br>' +
+        '• <strong>iPhone / iPad (Safari):</strong> bấm nút <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>.';
+
+      installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') {
+            installBtn.style.display = 'none';
+            guideBox.classList.remove('show');
+          }
+          deferredPrompt = null;
+        } else {
+          guideBox.classList.toggle('show');
+        }
+      });
+
+      row.appendChild(installBtn);
+      backupTab.appendChild(row);
+      backupTab.appendChild(guideBox);
+    }
+  }
+
+  mountInstallButton();
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn && !isStandalone) {
+      installBtn.style.display = 'inline-block';
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    if (installBtn) installBtn.style.display = 'none';
+    if (guideBox) guideBox.classList.remove('show');
+  });
+
+  const isSecure = location.protocol === 'https:' ||
+    location.hostname === 'localhost' ||
+    location.hostname === '127.0.0.1';
+
+  if ('serviceWorker' in navigator && isSecure) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .then((reg) => {
+          const toast = document.getElementById('sf-pwa-update-toast');
+          const updateBtn = document.getElementById('sf-pwa-update-btn');
+
+          function showUpdateToast(worker) {
+            if (!toast || !updateBtn) return;
+            toast.classList.add('show');
+            updateBtn.onclick = () => {
+              worker.postMessage({ type: 'SKIP_WAITING' });
+            };
+          }
+
+          if (reg.waiting) showUpdateToast(reg.waiting);
+
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdateToast(newWorker);
+              }
+            });
+          });
+        })
+        .catch(() => {});
+
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!refreshing) {
+          refreshing = true;
+          location.reload();
+        }
+      });
+    });
+  }
+})();
+</script>
+<!-- ===== END PWA 1.1 ===== -->
 </body>
 </html>
