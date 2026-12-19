@@ -4228,5 +4228,339 @@ onAuthStateChanged(auth, (user) => {
 })();
 </script>
 <!-- ===== END STUDYFLOW BATCH 2 ===== -->
+  <!-- ===== STUDYFLOW BATCH 3: ANALYTICS, HEATMAP & SMART BRIEF ===== -->
+<style>
+  #sf-b3-fab {
+    position: fixed;
+    right: 20px;
+    bottom: 124px;
+    z-index: 9989;
+    padding: 10px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: linear-gradient(135deg, #06b6d4, #6366f1);
+    color: #fff;
+    font: 600 13px/1 system-ui, -apple-system, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    transition: transform 0.15s ease;
+  }
+  #sf-b3-fab:hover { transform: translateY(-2px); }
+
+  #sf-b3-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: rgba(9, 13, 28, 0.76);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  #sf-b3-modal.open { display: flex; }
+
+  .sf-b3-box {
+    width: min(740px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 18px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    padding: 16px;
+    font-family: system-ui, -apple-system, sans-serif;
+    box-sizing: border-box;
+  }
+  .sf-b3-box.night-soft { background: #090d16; border-color: rgba(129, 140, 248, 0.25); }
+
+  .sf-b3-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .sf-b3-head h3 { margin: 0; font-size: 16.5px; }
+  .sf-b3-close {
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: #1e293b;
+    color: #cbd5e1;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sf-b3-card {
+    background: #1e293b;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 14px;
+    padding: 13px;
+    margin-bottom: 12px;
+  }
+  .sf-b3-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-bottom: 8px;
+  }
+
+  .sf-b3-brief {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .sf-b3-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .sf-b3-kpi {
+    background: #1e293b;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+  .sf-b3-kpi strong { display: block; font-size: 19px; color: #f8fafc; }
+  .sf-b3-kpi span { font-size: 11.5px; color: #94a3b8; }
+
+  .sf-b3-heat {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .sf-b3-cell {
+    aspect-ratio: 1 / 1;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.72);
+    background: rgba(148, 163, 184, 0.12);
+    border: 1px solid rgba(148, 163, 184, 0.1);
+  }
+  .sf-b3-cell.lvl1 { background: rgba(16, 185, 129, 0.28); }
+  .sf-b3-cell.lvl2 { background: rgba(16, 185, 129, 0.52); }
+  .sf-b3-cell.lvl3 { background: rgba(16, 185, 129, 0.78); color: #052e16; font-weight: 700; }
+  .sf-b3-cell.lvl4 { background: #34d399; color: #052e16; font-weight: 800; }
+  .sf-b3-cell.today { outline: 2px solid #38bdf8; }
+
+  .sf-b3-legend {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  .sf-b3-dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+
+  @media (max-width: 560px) {
+    #sf-b3-fab { right: 14px; bottom: 112px; padding: 9px 13px; font-size: 12px; }
+    #sf-b3-modal { padding: 6px; align-items: flex-end; }
+    .sf-b3-box { border-radius: 18px 18px 12px 12px; padding: 14px; }
+    .sf-b3-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .sf-b3-kpi strong { font-size: 16px; }
+  }
+</style>
+
+<button id="sf-b3-fab" type="button">📈 Phân tích</button>
+
+<div id="sf-b3-modal" role="dialog" aria-modal="true" aria-label="StudyFlow Phân tích 28 ngày">
+  <div class="sf-b3-box" id="sf-b3-box">
+    <div class="sf-b3-head">
+      <h3>📈 Phân tích 28 ngày & Gợi ý hôm nay</h3>
+      <button class="sf-b3-close" id="sf-b3-close" type="button">Đóng</button>
+    </div>
+
+    <div class="sf-b3-card sf-b3-brief" id="sf-b3-brief"></div>
+
+    <div class="sf-b3-kpis" id="sf-b3-kpis"></div>
+
+    <div class="sf-b3-card">
+      <div class="sf-b3-label">⚖️ Đường cân nặng (mục tiêu 74 → 80 kg)</div>
+      <div id="sf-b3-chart"></div>
+    </div>
+
+    <div class="sf-b3-card" style="margin-bottom:0">
+      <div class="sf-b3-label">📅 Heatmap nhịp sống 28 ngày gần nhất</div>
+      <div class="sf-b3-heat" id="sf-b3-heat"></div>
+      <div class="sf-b3-legend">
+        <span>Ít</span>
+        <span class="sf-b3-dot" style="background:rgba(148,163,184,0.15)"></span>
+        <span class="sf-b3-dot" style="background:rgba(16,185,129,0.28)"></span>
+        <span class="sf-b3-dot" style="background:rgba(16,185,129,0.52)"></span>
+        <span class="sf-b3-dot" style="background:rgba(16,185,129,0.78)"></span>
+        <span class="sf-b3-dot" style="background:#34d399"></span>
+        <span>Đủ nhịp</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const K_WLOG = 'studyflow_weekly_logs';
+  const K_SUB = 'studyflow_b1_subjects';
+  const K_B2 = 'studyflow_b2_daily';
+  const TARGET_WEIGHT = 80.0;
+  const BASE_WEIGHT = 74.0;
+
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const toISO = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+  function getLastNDays(n) {
+    const arr = [];
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(now.getDate() - i);
+      arr.push({ date: d, iso: toISO(d) });
+    }
+    return arr;
+  }
+
+  function countWeekGymDone(logs) {
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const day = now.getDay();
+    const mon = new Date(now);
+    mon.setDate(now.getDate() + (day === 0 ? -6 : 1 - day));
+    let done = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(mon); d.setDate(mon.getDate() + i);
+      if (logs[toISO(d)]?.gym) done++;
+    }
+    return done;
+  }
+
+  function renderWeightSVG(logs) {
+    const points = [];
+    Object.entries(logs)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .forEach(([iso, v]) => {
+        if (v && typeof v.weight === 'number' && !Number.isNaN(v.weight)) {
+          points.push({ iso, w: v.weight });
+        }
+      });
+
+    if (points.length === 0) {
+      return '<div style="font-size:12.5px;color:#94a3b8">Chưa có dữ liệu cân nặng. Bấm <b>📊 Tuần này → + Ghi hôm nay</b> để lưu mốc đầu tiên nhé.</div>';
+    }
+
+    const latest = points[points.length - 1].w;
+    const remain = (TARGET_WEIGHT - latest).toFixed(1);
+    if (points.length === 1) {
+      return `<div style="font-size:13px">Mốc hiện tại: <b>${latest.toFixed(1)} kg</b> (còn <b>${remain} kg</b> tới đích 80 kg). Ghi thêm vài ngày nữa để vẽ đường xu hướng nhé!</div>`;
+    }
+
+    const recent = points.slice(-14);
+    const W = 520, H = 135, P = 22;
+    const ws = recent.map(p => p.w);
+    const minW = Math.min(...ws, BASE_WEIGHT) - 0.5;
+    const maxW = Math.max(...ws, TARGET_WEIGHT) + 0.5;
+    const xOf = (i) => P + (i * (W - P * 2)) / (recent.length - 1);
+    const yOf = (w) => H - P - ((w - minW) * (H - P * 2)) / (maxW - minW || 1);
+
+    const line = recent.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.w).toFixed(1)}`).join(' ');
+    const targetY = yOf(TARGET_WEIGHT).toFixed(1);
+    const dots = recent.map((p, i) =>
+      `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.w).toFixed(1)}" r="3.5" fill="#38bdf8"><title>${p.iso}: ${p.w} kg</title></circle>`
+    ).join('');
+
+    return `
+      <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:6px">
+        Mốc mới nhất: <b>${latest.toFixed(1)} kg</b> • Còn <b>${remain > 0 ? remain : '0.0'} kg</b> tới đích <b>${TARGET_WEIGHT} kg</b>
+      </div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+        <line x1="${P}" y1="${targetY}" x2="${W - P}" y2="${targetY}" stroke="#10b981" stroke-dasharray="4 4" stroke-width="1.2" opacity="0.75"/>
+        <text x="${W - P}" y="${Number(targetY) - 5}" fill="#34d399" font-size="10" text-anchor="end">Đích 80kg</text>
+        <polyline fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${line}"/>
+        ${dots}
+      </svg>`;
+  }
+
+  function render() {
+    const logs = read(K_WLOG, {});
+    const subs = read(K_SUB, []);
+    const b2 = read(K_B2, {});
+    const today = toISO(new Date());
+
+    // 1. Smart Daily Brief
+    let dueCount = 0;
+    subs.forEach(s => (s.materials || []).forEach(m => {
+      if (m.nextReview && m.nextReview <= today) dueCount++;
+    }));
+    const gymGoal = typeof window.__sfGetGymGoal === 'function' ? window.__sfGetGymGoal() : 4;
+    const gymDone = countWeekGymDone(logs);
+    const gymLeft = Math.max(0, gymGoal - gymDone);
+    const focusToday = b2[today]?.focusMins || 0;
+
+    let priorityTip = 'Nhịp độ hôm nay khá đẹp — giữ thêm giấc ngủ ổn định trước 01:30 nhé.';
+    if (dueCount > 0) priorityTip = `Ưu tiên xử lý <b>${dueCount} tài liệu đến hạn ôn</b> trong Trạm Môn Học trước để không bị quên.`;
+    else if (gymLeft > 0 && !logs[today]?.gym) priorityTip = `Tuần này còn thiếu <b>${gymLeft} buổi gym</b> — tranh thủ sắp xếp đi tập để giữ đà tăng cân.`;
+    else if (focusToday < 25) priorityTip = 'Mở <b>Focus Timer</b> làm 1 phiên 25 phút để khởi động đà học hôm nay nhé.';
+
+    document.getElementById('sf-b3-brief').innerHTML =
+      `<strong>✨ Gợi ý hôm nay:</strong> ${priorityTip}`;
+
+    // 2. KPI 28 ngày
+    const days28 = getLastNDays(28);
+    let gym28 = 0, meal28 = 0, focus28 = 0;
+    days28.forEach(d => {
+      if (logs[d.iso]?.gym) gym28++;
+      if (logs[d.iso]?.meal) meal28++;
+      focus28 += Number(b2[d.iso]?.focusMins || 0);
+    });
+    document.getElementById('sf-b3-kpis').innerHTML = `
+      <div class="sf-b3-kpi"><strong>${gym28}</strong><span>Buổi gym (28d)</span></div>
+      <div class="sf-b3-kpi"><strong>${meal28}</strong><span>Ngày cơm chuẩn</span></div>
+      <div class="sf-b3-kpi"><strong>${focus28}p</strong><span>Focus Timer</span></div>
+    `;
+
+    // 3. Biểu đồ cân nặng
+    document.getElementById('sf-b3-chart').innerHTML = renderWeightSVG(logs);
+
+    // 4. Heatmap 28 ngày
+    document.getElementById('sf-b3-heat').innerHTML = days28.map(d => {
+      const l = logs[d.iso] || {};
+      const f = Number(b2[d.iso]?.focusMins || 0);
+      let score = 0;
+      if (l.gym) score++;
+      if (l.meal) score++;
+      if (l.rest) score++;
+      if (f >= 25) score++;
+      const cls = score > 0 ? `lvl${Math.min(4, score)}` : '';
+      const isToday = d.iso === today ? 'today' : '';
+      const tip = `${d.iso}: Gym ${l.gym ? '✓' : '—'}, Ăn ${l.meal ? '✓' : '—'}, Ngủ ${l.rest ? '✓' : '—'}, Focus ${f}p`;
+      return `<div class="sf-b3-cell ${cls} ${isToday}" title="${tip}">${d.date.getDate()}</div>`;
+    }).join('');
+  }
+
+  const modal = document.getElementById('sf-b3-modal');
+  const box = document.getElementById('sf-b3-box');
+  document.getElementById('sf-b3-fab').onclick = () => {
+    const h = new Date().getHours();
+    box.classList.toggle('night-soft', h >= 23 || h < 5);
+    render();
+    modal.classList.add('open');
+  };
+  document.getElementById('sf-b3-close').onclick = () => modal.classList.remove('open');
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+})();
+</script>
+<!-- ===== END STUDYFLOW BATCH 3 ===== -->
 </body>
 </html>
