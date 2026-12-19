@@ -4562,5 +4562,312 @@ onAuthStateChanged(auth, (user) => {
 })();
 </script>
 <!-- ===== END STUDYFLOW BATCH 3 ===== -->
+  <!-- ===== STUDYFLOW BATCH 4: QUICK DOCK, COMMAND PALETTE & DATA CHECK ===== -->
+<style>
+  /* Ẩn các nút nổi rời rạc để gom vào Quick Dock (vẫn giữ DOM để gọi .click()) */
+  #sf-wr-fab,
+  #sf-b1-fab,
+  #sf-b2-fab,
+  #sf-b3-fab,
+  #sf-p4-fab {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: scale(0.01) !important;
+  }
+
+  #sf-b4-dock {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 9990;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #sf-b4-dock::-webkit-scrollbar { display: none; }
+
+  .sf-b4-dock-btn {
+    border: none;
+    background: transparent;
+    color: #e2e8f0;
+    border-radius: 999px;
+    padding: 8px 11px;
+    font: 600 12.5px/1 system-ui, -apple-system, sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s ease, transform 0.12s ease;
+  }
+  .sf-b4-dock-btn:hover { background: rgba(148, 163, 184, 0.2); }
+  .sf-b4-dock-btn:active { transform: scale(0.95); }
+  .sf-b4-dock-btn.accent {
+    background: rgba(56, 189, 248, 0.2);
+    color: #bae6fd;
+  }
+
+  /* Command Palette */
+  #sf-b4-cmd-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(9, 13, 28, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: flex-start;
+    justify-content: center;
+    padding: 60px 12px 16px;
+  }
+  #sf-b4-cmd-overlay.open { display: flex; }
+
+  .sf-b4-cmd-box {
+    width: min(540px, 100%);
+    max-height: 78vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #0f172a;
+    color: #f1f5f9;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .sf-b4-cmd-input {
+    width: 100%;
+    padding: 13px 15px;
+    border: none;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 15px;
+    outline: none;
+    box-sizing: border-box;
+  }
+  .sf-b4-cmd-list {
+    padding: 8px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .sf-b4-cmd-item {
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: transparent;
+    color: #e2e8f0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+  }
+  .sf-b4-cmd-item:hover { background: rgba(56, 189, 248, 0.16); }
+  .sf-b4-cmd-meta { font-size: 11.5px; color: #94a3b8; }
+
+  .sf-b4-cmd-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px;
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.7);
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .sf-b4-mini-btn {
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    background: rgba(56, 189, 248, 0.16);
+    color: #bae6fd;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  @media (max-width: 520px) {
+    .sf-b4-dock-btn { padding: 8px 9px; font-size: 12px; }
+    .sf-b4-dock-label { display: none; }
+    #sf-b4-cmd-overlay { padding-top: 28px; }
+  }
+</style>
+
+<nav id="sf-b4-dock" aria-label="Thanh công cụ nhanh StudyFlow">
+  <button class="sf-b4-dock-btn" type="button" data-sf-open="sf-wr-fab" title="Tổng kết tuần">📊 <span class="sf-b4-dock-label">Tuần</span></button>
+  <button class="sf-b4-dock-btn" type="button" data-sf-open="sf-b1-fab" title="Môn học & Gym">🎓 <span class="sf-b4-dock-label">Môn/Gym</span></button>
+  <button class="sf-b4-dock-btn" type="button" data-sf-open="sf-b2-fab" title="Focus & Nhịp sống">⏱️ <span class="sf-b4-dock-label">Focus</span></button>
+  <button class="sf-b4-dock-btn" type="button" data-sf-open="sf-b3-fab" title="Phân tích 28 ngày">📈 <span class="sf-b4-dock-label">Phân tích</span></button>
+  <button class="sf-b4-dock-btn" type="button" data-sf-open="sf-p4-fab" title="Hub GĐ4">⚡ <span class="sf-b4-dock-label">Hub</span></button>
+  <button class="sf-b4-dock-btn accent" type="button" id="sf-b4-cmd-btn" title="Tìm nhanh (Ctrl+K)">🔍</button>
+</nav>
+
+<div id="sf-b4-cmd-overlay" role="dialog" aria-modal="true" aria-label="Tìm kiếm nhanh StudyFlow">
+  <div class="sf-b4-cmd-box">
+    <input id="sf-b4-cmd-input" class="sf-b4-cmd-input" type="text" placeholder="Tìm môn học, tài liệu, hoặc lệnh... (ESC để đóng)">
+    <div id="sf-b4-cmd-list" class="sf-b4-cmd-list"></div>
+    <div class="sf-b4-cmd-foot">
+      <span id="sf-b4-storage-info">LocalStorage: -- KB</span>
+      <button id="sf-b4-export-btn" class="sf-b4-mini-btn" type="button">⬇️ Xuất JSON toàn bộ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const triggerById = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.click();
+  };
+
+  // Gắn sự kiện thanh Dock
+  document.querySelectorAll('[data-sf-open]').forEach(btn => {
+    btn.onclick = () => triggerById(btn.dataset.sfOpen);
+  });
+
+  // Tính dung lượng LocalStorage của StudyFlow
+  function getStorageStats() {
+    let bytes = 0;
+    let count = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.toLowerCase().includes('studyflow')) {
+        const v = localStorage.getItem(k) || '';
+        bytes += (k.length + v.length) * 2;
+        count++;
+      }
+    }
+    return { kb: (bytes / 1024).toFixed(1), count };
+  }
+
+  // Xuất file JSON gom sạch mọi key studyflow_*
+  function exportAllStudyFlowJSON() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      app: 'StudyFlow',
+      data: {}
+    };
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.toLowerCase().includes('studyflow')) {
+        payload.data[k] = localStorage.getItem(k);
+      }
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `studyflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Command Palette
+  const overlay = document.getElementById('sf-b4-cmd-overlay');
+  const input = document.getElementById('sf-b4-cmd-input');
+  const listEl = document.getElementById('sf-b4-cmd-list');
+  const infoEl = document.getElementById('sf-b4-storage-info');
+
+  function buildCommands() {
+    const items = [
+      { label: '📊 Mở Tổng kết tuần', meta: 'Weekly Review', run: () => triggerById('sf-wr-fab') },
+      { label: '🎓 Mở Trạm Môn Học & Lịch Gym', meta: 'Đợt 1', run: () => triggerById('sf-b1-fab') },
+      { label: '⏱️ Mở Focus Timer, Ăn uống & Giấc ngủ', meta: 'Đợt 2', run: () => triggerById('sf-b2-fab') },
+      { label: '📈 Mở Phân tích 28 ngày & Biểu đồ cân nặng', meta: 'Đợt 3', run: () => triggerById('sf-b3-fab') },
+      { label: '⚡ Mở Hub GĐ4 (Quick-Add, Kho link, Backup)', meta: 'GĐ4', run: () => triggerById('sf-p4-fab') },
+      { label: '⬇️ Xuất bản sao lưu JSON toàn bộ', meta: 'Backup', run: exportAllStudyFlowJSON }
+    ];
+
+    try {
+      const subs = JSON.parse(localStorage.getItem('studyflow_b1_subjects') || '[]');
+      subs.forEach(s => {
+        items.push({
+          label: `📚 Môn: ${s.name}`,
+          meta: s.code || 'Môn học',
+          run: () => triggerById('sf-b1-fab')
+        });
+        (s.materials || []).forEach(m => {
+          items.push({
+            label: `📄 ${m.title}`,
+            meta: `${s.name} • Ôn: ${m.nextReview || '—'}`,
+            run: () => {
+              if (m.url && /^https?:\/\//i.test(m.url)) window.open(m.url, '_blank', 'noopener');
+              else triggerById('sf-b1-fab');
+            }
+          });
+        });
+      });
+    } catch {}
+    return items;
+  }
+
+  function renderCmds(query) {
+    const q = (query || '').trim().toLowerCase();
+    const all = buildCommands();
+    const filtered = q ? all.filter(i => i.label.toLowerCase().includes(q) || i.meta.toLowerCase().includes(q)) : all;
+
+    if (!filtered.length) {
+      listEl.innerHTML = '<div style="padding:14px;text-align:center;color:#94a3b8;font-size:13px">Không tìm thấy kết quả phù hợp.</div>';
+      return;
+    }
+
+    listEl.innerHTML = '';
+    filtered.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sf-b4-cmd-item';
+      btn.innerHTML = `<span>${item.label}</span><span class="sf-b4-cmd-meta">${item.meta}</span>`;
+      btn.onclick = () => {
+        closeCmd();
+        item.run();
+      };
+      listEl.appendChild(btn);
+    });
+  }
+
+  function openCmd() {
+    const st = getStorageStats();
+    infoEl.textContent = `LocalStorage: ${st.kb} KB (${st.count} mục StudyFlow)`;
+    input.value = '';
+    renderCmds('');
+    overlay.classList.add('open');
+    setTimeout(() => input.focus(), 40);
+  }
+  function closeCmd() { overlay.classList.remove('open'); }
+
+  document.getElementById('sf-b4-cmd-btn').onclick = openCmd;
+  document.getElementById('sf-b4-export-btn').onclick = exportAllStudyFlowJSON;
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeCmd(); });
+  input.addEventListener('input', () => renderCmds(input.value));
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (overlay.classList.contains('open')) closeCmd();
+      else openCmd();
+    } else if (e.key === 'Escape' && overlay.classList.contains('open')) {
+      closeCmd();
+    }
+  });
+})();
+</script>
+<!-- ===== END STUDYFLOW BATCH 4 ===== -->
 </body>
 </html>
