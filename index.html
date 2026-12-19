@@ -2448,5 +2448,504 @@ onAuthStateChanged(auth, (user) => {
 })();
 </script>
 <!-- ===== END PWA 1.1 ===== -->
+  <!-- ===== STUDYFLOW 1.1: WEEKLY REVIEW CARD ===== -->
+<style>
+  #sf-wr-fab {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    z-index: 9989;
+    padding: 11px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: linear-gradient(135deg, #0ea5e9, #10b981);
+    color: #fff;
+    font: 600 13.5px/1 system-ui, -apple-system, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    transition: transform 0.15s ease;
+  }
+  #sf-wr-fab:hover { transform: translateY(-2px); }
+
+  #sf-wr-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9996;
+    background: rgba(9, 13, 28, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  #sf-wr-overlay.open { display: flex; }
+
+  .sf-wr-card {
+    --wr-bg: #0f172a;
+    --wr-surface: #1e293b;
+    --wr-border: rgba(148, 163, 184, 0.22);
+    --wr-text: #f1f5f9;
+    --wr-muted: #94a3b8;
+    --wr-accent: #38bdf8;
+    --wr-good: #34d399;
+    --wr-warn: #fbbf24;
+    width: min(560px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 20px;
+    background: var(--wr-bg);
+    color: var(--wr-text);
+    border: 1px solid var(--wr-border);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    padding: 18px;
+    font-family: system-ui, -apple-system, sans-serif;
+    box-sizing: border-box;
+  }
+  /* Tông dịu hơn vào khung đêm 23:00–05:00 */
+  .sf-wr-card.night-soft {
+    --wr-bg: #090d16;
+    --wr-surface: #111827;
+    --wr-border: rgba(129, 140, 248, 0.2);
+    --wr-accent: #818cf8;
+  }
+
+  .sf-wr-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .sf-wr-title { margin: 0; font-size: 17px; font-weight: 700; }
+  .sf-wr-range { font-size: 12px; color: var(--wr-muted); margin-top: 3px; }
+
+  .sf-wr-controls {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .sf-wr-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--wr-border);
+    background: transparent;
+    color: var(--wr-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sf-wr-pill.active {
+    background: rgba(56, 189, 248, 0.2);
+    color: #e0f2fe;
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+  .sf-wr-pill.log-btn {
+    margin-left: auto;
+    background: rgba(16, 185, 129, 0.2);
+    color: #a7f3d0;
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+
+  .sf-wr-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .sf-wr-tile {
+    background: var(--wr-surface);
+    border: 1px solid var(--wr-border);
+    border-radius: 14px;
+    padding: 12px;
+    min-width: 0;
+  }
+  .sf-wr-tile.full { grid-column: 1 / -1; }
+  .sf-wr-label {
+    font-size: 11.5px;
+    color: var(--wr-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-bottom: 6px;
+  }
+  .sf-wr-val {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .sf-wr-sub {
+    font-size: 12px;
+    color: var(--wr-muted);
+    margin-top: 4px;
+  }
+  .sf-wr-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18);
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .sf-wr-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #34d399);
+    transition: width 0.25s ease;
+  }
+
+  .sf-wr-insight {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    font-size: 13px;
+    line-height: 1.5;
+    color: #e2e8f0;
+  }
+  .sf-wr-empty {
+    text-align: center;
+    padding: 20px 12px;
+    color: var(--wr-muted);
+    font-size: 13px;
+    line-height: 1.5;
+    background: var(--wr-surface);
+    border-radius: 14px;
+    border: 1px dashed var(--wr-border);
+    margin-top: 10px;
+  }
+
+  .sf-wr-drawer {
+    display: none;
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--wr-surface);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+  }
+  .sf-wr-drawer.open { display: block; }
+  .sf-wr-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .sf-wr-check input { width: 17px; height: 17px; accent-color: #10b981; }
+  .sf-wr-wrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0;
+    flex-wrap: wrap;
+  }
+  .sf-wr-wrow input {
+    width: 96px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--wr-border);
+    background: var(--wr-bg);
+    color: var(--wr-text);
+    font-size: 15px;
+  }
+  .sf-wr-save {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 10px;
+    background: #10b981;
+    color: #052e16;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .sf-wr-close {
+    padding: 6px 11px;
+    border-radius: 9px;
+    border: 1px solid var(--wr-border);
+    background: transparent;
+    color: var(--wr-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  @media (max-width: 520px) {
+    #sf-wr-fab { left: 14px; bottom: 14px; padding: 10px 14px; font-size: 12.5px; }
+    #sf-wr-overlay { padding: 8px; align-items: flex-end; }
+    .sf-wr-card { border-radius: 18px 18px 12px 12px; padding: 15px; }
+    .sf-wr-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<button id="sf-wr-fab" type="button">📊 Tuần này</button>
+
+<div id="sf-wr-overlay" role="dialog" aria-modal="true" aria-label="Tổng kết tuần StudyFlow">
+  <div class="sf-wr-card" id="sf-wr-card">
+    <div class="sf-wr-head">
+      <div>
+        <h3 class="sf-wr-title">📊 Tổng kết tuần</h3>
+        <div class="sf-wr-range" id="sf-wr-range">--</div>
+      </div>
+      <button class="sf-wr-close" id="sf-wr-close" type="button">Đóng</button>
+    </div>
+
+    <div class="sf-wr-controls">
+      <button class="sf-wr-pill active" id="sf-wr-this" type="button">Tuần này</button>
+      <button class="sf-wr-pill" id="sf-wr-prev" type="button">Tuần trước</button>
+      <button class="sf-wr-pill log-btn" id="sf-wr-log-toggle" type="button">+ Ghi hôm nay</button>
+    </div>
+
+    <div class="sf-wr-drawer" id="sf-wr-drawer">
+      <div class="sf-wr-label" id="sf-wr-today-label">Ghi nhanh hôm nay</div>
+      <label class="sf-wr-check"><input type="checkbox" id="sf-wr-in-gym"> 🏋️ Hôm nay có tập gym</label>
+      <label class="sf-wr-check"><input type="checkbox" id="sf-wr-in-meal"> 🍱 Tự nấu ăn đạt chuẩn (không bò / cá hồi)</label>
+      <label class="sf-wr-check"><input type="checkbox" id="sf-wr-in-rest"> 🌙 Giữ nhịp nghỉ ngơi ổn định</label>
+      <div class="sf-wr-wrow">
+        <span style="font-size:13px;color:var(--wr-muted)">Cân nặng hiện tại (kg):</span>
+        <input type="number" step="0.1" min="40" max="150" id="sf-wr-in-weight" placeholder="74.0">
+        <button class="sf-wr-save" id="sf-wr-save" type="button">Lưu</button>
+      </div>
+    </div>
+
+    <div id="sf-wr-content"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const K_LOGS = 'studyflow_weekly_logs';
+  const K_TASKS = 'studyflow_p4_tasks';
+  const GYM_GOAL = 4;
+  const BASE_WEIGHT = 74.0;
+  const TARGET_WEIGHT = 80.0;
+
+  let weekOffset = 0; // 0 = tuần này, -1 = tuần trước
+
+  const readJSON = (k, fallback) => {
+    try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; }
+  };
+  const writeJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+  const toISO = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+  const fmtVN = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+  function getWeekBounds(offset) {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const day = now.getDay(); // 0=CN, 1=T2...
+    const diffToMon = (day === 0 ? -6 : 1 - day) + offset * 7;
+    const mon = new Date(now);
+    mon.setDate(now.getDate() + diffToMon);
+    const sun = new Date(mon);
+    sun.setDate(mon.getDate() + 6);
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      const cur = new Date(mon);
+      cur.setDate(mon.getDate() + i);
+      dates.push(toISO(cur));
+    }
+    return { mon, sun, dates };
+  }
+
+  function calcStreak(logs, tasks) {
+    const activeDays = new Set();
+    Object.entries(logs).forEach(([date, entry]) => {
+      if (entry && (entry.gym || entry.meal || entry.rest || entry.weight)) activeDays.add(date);
+    });
+    tasks.forEach((t) => {
+      if (t && t.done && t.date) activeDays.add(t.date);
+    });
+    let streak = 0;
+    const cursor = new Date();
+    cursor.setHours(0, 0, 0, 0);
+    if (!activeDays.has(toISO(cursor))) cursor.setDate(cursor.getDate() - 1);
+    while (activeDays.has(toISO(cursor))) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function buildInsight({ gymCount, taskTotal, taskDone, mealCount, restCount, hasAny }) {
+    if (!hasAny) {
+      return 'Tuần này chưa có dữ liệu nào. Bấm "+ Ghi hôm nay" hoặc thêm task trong Hub GĐ4 để bắt đầu theo dõi nhé.';
+    }
+    if (gymCount >= GYM_GOAL) {
+      return `Đỉnh quá! Bạn đã hoàn thành đủ ${gymCount}/${GYM_GOAL} buổi gym tuần này — nhớ duy trì nhịp ngủ ổn định (${restCount} ngày) để cơ hồi phục tốt.`;
+    }
+    if (gymCount >= 1 && gymCount <= 2) {
+      const left = GYM_GOAL - gymCount;
+      return `Bạn đã tập ${gymCount}/${GYM_GOAL} buổi gym. Còn ${left} buổi nữa là đạt mục tiêu tuần — thử xếp bù nhẹ vào các ngày trống để giữ đà 74 → 80 kg nhé.`;
+    }
+    if (taskTotal > 0 && taskDone / taskTotal >= 0.8) {
+      return `Tiến độ học tập IUH & IELTS tuần này rất chắc (${taskDone}/${taskTotal} task xong). Giữ thêm ${mealCount} ngày cơm nhà đều đặn là đẹp!`;
+    }
+    return `Đã ghi nhận ${gymCount}/${GYM_GOAL} buổi gym, ${taskDone}/${taskTotal} task hoàn thành và ${mealCount} ngày ăn chuẩn. Nhích thêm từng chút mỗi ngày là đủ nhịp!`;
+  }
+
+  function applyNightSoft() {
+    const h = new Date().getHours();
+    const isNight = (h >= 23 || h < 5);
+    document.getElementById('sf-wr-card').classList.toggle('night-soft', isNight);
+  }
+
+  function render() {
+    applyNightSoft();
+    const { mon, sun, dates } = getWeekBounds(weekOffset);
+    document.getElementById('sf-wr-range').textContent = `${fmtVN(mon)} – ${fmtVN(sun)} (Thứ 2 → Chủ nhật)`;
+
+    const logs = readJSON(K_LOGS, {});
+    const tasks = readJSON(K_TASKS, []);
+
+    let gymCount = 0;
+    let mealCount = 0;
+    let restCount = 0;
+    let latestWeight = null;
+    let prevWeight = null;
+
+    dates.forEach((d) => {
+      const e = logs[d];
+      if (!e) return;
+      if (e.gym) gymCount++;
+      if (e.meal) mealCount++;
+      if (e.rest) restCount++;
+      if (typeof e.weight === 'number' && !Number.isNaN(e.weight)) latestWeight = e.weight;
+    });
+
+    // Tìm cân nặng gần nhất của tuần trước để so chênh lệch
+    const prevBounds = getWeekBounds(weekOffset - 1);
+    prevBounds.dates.forEach((d) => {
+      const e = logs[d];
+      if (e && typeof e.weight === 'number' && !Number.isNaN(e.weight)) prevWeight = e.weight;
+    });
+
+    const weekTasks = tasks.filter((t) => t && t.date && dates.includes(t.date));
+    const taskTotal = weekTasks.length;
+    const taskDone = weekTasks.filter((t) => t.done).length;
+    const taskPct = taskTotal ? Math.round((taskDone / taskTotal) * 100) : 0;
+
+    const gymPct = Math.min(100, Math.round((gymCount / GYM_GOAL) * 100));
+    const streak = calcStreak(logs, tasks);
+
+    const hasAny = gymCount > 0 || mealCount > 0 || restCount > 0 || taskTotal > 0 || latestWeight !== null;
+
+    let weightText = `${BASE_WEIGHT.toFixed(1)} kg`;
+    let weightSub = `Mục tiêu: ${TARGET_WEIGHT} kg (còn ${(TARGET_WEIGHT - BASE_WEIGHT).toFixed(1)} kg)`;
+    if (latestWeight !== null) {
+      const diff = prevWeight !== null ? (latestWeight - prevWeight) : (latestWeight - BASE_WEIGHT);
+      const sign = diff > 0 ? '+' : '';
+      weightText = `${latestWeight.toFixed(1)} kg`;
+      weightSub = `${sign}${diff.toFixed(1)} kg ${prevWeight !== null ? 'so với tuần trước' : 'so với mốc 74 kg'} • Đích ${TARGET_WEIGHT} kg`;
+    }
+
+    const insight = buildInsight({ gymCount, taskTotal, taskDone, mealCount, restCount, hasAny });
+
+    const container = document.getElementById('sf-wr-content');
+    if (!hasAny) {
+      container.innerHTML = `
+        <div class="sf-wr-empty">
+          <strong>Chưa có dữ liệu trong tuần ${fmtVN(mon)} – ${fmtVN(sun)}.</strong><br>
+          Bấm nút <b>+ Ghi hôm nay</b> phía trên để đánh dấu buổi gym, bữa ăn và cân nặng, hoặc thêm task có ngày <code>@YYYY-MM-DD</code> trong <b>Hub GĐ4</b>.
+        </div>
+        <div class="sf-wr-insight">💡 ${insight}</div>
+      `;
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="sf-wr-grid">
+        <div class="sf-wr-tile">
+          <div class="sf-wr-label">🏋️ Gym tuần này</div>
+          <div class="sf-wr-val">${gymCount}/${GYM_GOAL} buổi</div>
+          <div class="sf-wr-sub">${gymPct}% mục tiêu tuần</div>
+          <div class="sf-wr-bar"><div class="sf-wr-fill" style="width:${gymPct}%"></div></div>
+        </div>
+
+        <div class="sf-wr-tile">
+          <div class="sf-wr-label">⚖️ Cân nặng</div>
+          <div class="sf-wr-val">${weightText}</div>
+          <div class="sf-wr-sub">${weightSub}</div>
+        </div>
+
+        <div class="sf-wr-tile">
+          <div class="sf-wr-label">📚 Học tập (IUH & IELTS)</div>
+          <div class="sf-wr-val">${taskDone}/${taskTotal} task</div>
+          <div class="sf-wr-sub">Hoàn thành ${taskPct}% • Streak ${streak} ngày 🔥</div>
+          <div class="sf-wr-bar"><div class="sf-wr-fill" style="width:${taskPct}%"></div></div>
+        </div>
+
+        <div class="sf-wr-tile">
+          <div class="sf-wr-label">🍱 Nhịp sinh hoạt</div>
+          <div class="sf-wr-val">${mealCount}/7 ngày</div>
+          <div class="sf-wr-sub">Cơm nhà chuẩn (không bò/cá hồi)<br>Nghỉ ngơi ổn định: <b>${restCount} ngày</b></div>
+        </div>
+      </div>
+      <div class="sf-wr-insight">💡 ${insight}</div>
+    `;
+  }
+
+  function loadTodayForm() {
+    const todayISO = toISO(new Date());
+    const logs = readJSON(K_LOGS, {});
+    const cur = logs[todayISO] || {};
+    document.getElementById('sf-wr-today-label').textContent = `Ghi nhanh ngày ${fmtVN(new Date())}`;
+    document.getElementById('sf-wr-in-gym').checked = !!cur.gym;
+    document.getElementById('sf-wr-in-meal').checked = !!cur.meal;
+    document.getElementById('sf-wr-in-rest').checked = !!cur.rest;
+    document.getElementById('sf-wr-in-weight').value = typeof cur.weight === 'number' ? cur.weight : '';
+  }
+
+  const overlay = document.getElementById('sf-wr-overlay');
+  document.getElementById('sf-wr-fab').onclick = () => {
+    overlay.classList.add('open');
+    loadTodayForm();
+    render();
+  };
+  document.getElementById('sf-wr-close').onclick = () => overlay.classList.remove('open');
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('open'); });
+
+  document.getElementById('sf-wr-this').onclick = () => {
+    weekOffset = 0;
+    document.getElementById('sf-wr-this').classList.add('active');
+    document.getElementById('sf-wr-prev').classList.remove('active');
+    render();
+  };
+  document.getElementById('sf-wr-prev').onclick = () => {
+    weekOffset = -1;
+    document.getElementById('sf-wr-prev').classList.add('active');
+    document.getElementById('sf-wr-this').classList.remove('active');
+    render();
+  };
+
+  const drawer = document.getElementById('sf-wr-drawer');
+  document.getElementById('sf-wr-log-toggle').onclick = () => {
+    drawer.classList.toggle('open');
+    if (drawer.classList.contains('open')) loadTodayForm();
+  };
+
+  document.getElementById('sf-wr-save').onclick = () => {
+    const todayISO = toISO(new Date());
+    const logs = readJSON(K_LOGS, {});
+    const wRaw = document.getElementById('sf-wr-in-weight').value.trim();
+    const wNum = wRaw === '' ? undefined : parseFloat(wRaw);
+    logs[todayISO] = {
+      gym: document.getElementById('sf-wr-in-gym').checked,
+      meal: document.getElementById('sf-wr-in-meal').checked,
+      rest: document.getElementById('sf-wr-in-rest').checked,
+      ...(typeof wNum === 'number' && !Number.isNaN(wNum) ? { weight: wNum } : {})
+    };
+    writeJSON(K_LOGS, logs);
+    drawer.classList.remove('open');
+    render();
+  };
+})();
+</script>
+<!-- ===== END WEEKLY REVIEW CARD ===== -->
 </body>
 </html>
