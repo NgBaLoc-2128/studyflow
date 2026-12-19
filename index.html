@@ -1839,6 +1839,25 @@ onAuthStateChanged(auth, (user) => {
     }
   });
 });
+    // ===== ĐỒNG BỘ ĐỢT 1 (MÔN HỌC & GYM) LÊN FIRESTORE =====
+onAuthStateChanged(auth, (user) => {
+  if (!user || !isAdminUser(user)) return;
+  const b1Ref = doc(db, "users", user.uid, "studyflow", "batch1_hub");
+
+  window.__sfB1Push = async () => {
+    try {
+      await setDoc(b1Ref, window.__sfB1GetLocal(), { merge: true });
+    } catch (e) {
+      console.warn("Lỗi đồng bộ Đợt 1:", e);
+    }
+  };
+
+  onSnapshot(b1Ref, (snap) => {
+    if (snap.exists() && window.__sfB1ApplyRemote) {
+      window.__sfB1ApplyRemote(snap.data());
+    }
+  });
+});
   </script>
   <!-- ===== STUDYFLOW PHASE 4: DROP-IN HUB ===== -->
 <style>
@@ -2716,7 +2735,7 @@ onAuthStateChanged(auth, (user) => {
 (() => {
   const K_LOGS = 'studyflow_weekly_logs';
   const K_TASKS = 'studyflow_p4_tasks';
-  const GYM_GOAL = 4;
+  const getGymGoal = () => (typeof window.__sfGetGymGoal === 'function' ? window.__sfGetGymGoal() : 4);
   const BASE_WEIGHT = 74.0;
   const TARGET_WEIGHT = 80.0;
 
@@ -2776,17 +2795,17 @@ onAuthStateChanged(auth, (user) => {
     if (!hasAny) {
       return 'Tuần này chưa có dữ liệu nào. Bấm "+ Ghi hôm nay" hoặc thêm task trong Hub GĐ4 để bắt đầu theo dõi nhé.';
     }
-    if (gymCount >= GYM_GOAL) {
-      return `Đỉnh quá! Bạn đã hoàn thành đủ ${gymCount}/${GYM_GOAL} buổi gym tuần này — nhớ duy trì nhịp ngủ ổn định (${restCount} ngày) để cơ hồi phục tốt.`;
+    if (gymCount >= getGymGoal()) {
+      return `Đỉnh quá! Bạn đã hoàn thành đủ ${gymCount}/${getGymGoal()} buổi gym tuần này — nhớ duy trì nhịp ngủ ổn định (${restCount} ngày) để cơ hồi phục tốt.`;
     }
     if (gymCount >= 1 && gymCount <= 2) {
-      const left = GYM_GOAL - gymCount;
-      return `Bạn đã tập ${gymCount}/${GYM_GOAL} buổi gym. Còn ${left} buổi nữa là đạt mục tiêu tuần — thử xếp bù nhẹ vào các ngày trống để giữ đà 74 → 80 kg nhé.`;
+      const left = getGymGoal() - gymCount;
+      return `Bạn đã tập ${gymCount}/${getGymGoal()} buổi gym. Còn ${left} buổi nữa là đạt mục tiêu tuần — thử xếp bù nhẹ vào các ngày trống để giữ đà 74 → 80 kg nhé.`;
     }
     if (taskTotal > 0 && taskDone / taskTotal >= 0.8) {
       return `Tiến độ học tập IUH & IELTS tuần này rất chắc (${taskDone}/${taskTotal} task xong). Giữ thêm ${mealCount} ngày cơm nhà đều đặn là đẹp!`;
     }
-    return `Đã ghi nhận ${gymCount}/${GYM_GOAL} buổi gym, ${taskDone}/${taskTotal} task hoàn thành và ${mealCount} ngày ăn chuẩn. Nhích thêm từng chút mỗi ngày là đủ nhịp!`;
+    return `Đã ghi nhận ${gymCount}/${getGymGoal()} buổi gym, ${taskDone}/${taskTotal} task hoàn thành và ${mealCount} ngày ăn chuẩn. Nhích thêm từng chút mỗi ngày là đủ nhịp!`;
   }
 
   function applyNightSoft() {
@@ -2830,7 +2849,7 @@ onAuthStateChanged(auth, (user) => {
     const taskDone = weekTasks.filter((t) => t.done).length;
     const taskPct = taskTotal ? Math.round((taskDone / taskTotal) * 100) : 0;
 
-    const gymPct = Math.min(100, Math.round((gymCount / GYM_GOAL) * 100));
+    const gymPct = Math.min(100, Math.round((gymCount / getGymGoal()) * 100));
     const streak = calcStreak(logs, tasks);
 
     const hasAny = gymCount > 0 || mealCount > 0 || restCount > 0 || taskTotal > 0 || latestWeight !== null;
@@ -2862,7 +2881,7 @@ onAuthStateChanged(auth, (user) => {
       <div class="sf-wr-grid">
         <div class="sf-wr-tile">
           <div class="sf-wr-label">🏋️ Gym tuần này</div>
-          <div class="sf-wr-val">${gymCount}/${GYM_GOAL} buổi</div>
+          <div class="sf-wr-val">${gymCount}/${getGymGoal()} buổi</div>
           <div class="sf-wr-sub">${gymPct}% mục tiêu tuần</div>
           <div class="sf-wr-bar"><div class="sf-wr-fill" style="width:${gymPct}%"></div></div>
         </div>
@@ -2947,5 +2966,699 @@ onAuthStateChanged(auth, (user) => {
 })();
 </script>
 <!-- ===== END WEEKLY REVIEW CARD ===== -->
+  <!-- ===== STUDYFLOW BATCH 1: SUBJECT HUB & FLEXIBLE GYM ===== -->
+<style>
+  #sf-b1-fab {
+    position: fixed;
+    right: 20px;
+    bottom: 72px;
+    z-index: 9989;
+    padding: 11px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    color: #fff;
+    font: 600 13.5px/1 system-ui, -apple-system, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    transition: transform 0.15s ease;
+  }
+  #sf-b1-fab:hover { transform: translateY(-2px); }
+
+  #sf-b1-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9997;
+    background: rgba(9, 13, 28, 0.74);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  #sf-b1-modal.open { display: flex; }
+
+  .sf-b1-box {
+    width: min(900px, 100%);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .sf-b1-box.night-soft { background: #090d16; border-color: rgba(129, 140, 248, 0.25); }
+
+  .sf-b1-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .sf-b1-head h3 { margin: 0; font-size: 16px; }
+  .sf-b1-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(15, 23, 42, 0.55);
+  }
+  .sf-b1-tab {
+    padding: 7px 14px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .sf-b1-tab.active {
+    background: rgba(139, 92, 246, 0.24);
+    color: #f3e8ff;
+    border-color: rgba(139, 92, 246, 0.5);
+  }
+  .sf-b1-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
+  .sf-b1-panel { display: none; }
+  .sf-b1-panel.active { display: block; }
+
+  .sf-b1-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+  .sf-b1-input, .sf-b1-select, .sf-b1-textarea {
+    background: #1e293b;
+    color: #f1f5f9;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 14px;
+    outline: none;
+    box-sizing: border-box;
+  }
+  .sf-b1-input:focus, .sf-b1-textarea:focus { border-color: #38bdf8; }
+  .sf-b1-btn {
+    background: #6366f1;
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-weight: 600;
+    font-size: 12.5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sf-b1-btn.sec { background: #334155; color: #e2e8f0; }
+  .sf-b1-btn.ok { background: #0891b2; }
+  .sf-b1-btn.good { background: #059669; }
+  .sf-b1-btn.warn { background: #d97706; }
+  .sf-b1-btn.danger { background: #be123c; }
+  .sf-b1-btn.sm { padding: 5px 9px; font-size: 12px; }
+
+  .sf-b1-card {
+    background: #1e293b;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .sf-b1-subhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .sf-b1-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    margin-right: 6px;
+  }
+  .sf-b1-links { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .sf-b1-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+  .sf-b1-link.disabled { opacity: 0.4; pointer-events: none; }
+
+  .sf-b1-mat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    margin-top: 6px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .sf-b1-mat.due {
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.12);
+  }
+  .sf-b1-meta { font-size: 12px; color: #94a3b8; }
+  .sf-b1-due-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(245, 158, 11, 0.25);
+    color: #fde68a;
+    margin-left: 6px;
+  }
+
+  .sf-b1-tpl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .sf-b1-tpl {
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: #1e293b;
+    color: #e2e8f0;
+    cursor: pointer;
+  }
+  .sf-b1-tpl.active {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.18);
+  }
+  .sf-b1-tpl strong { display: block; font-size: 13.5px; }
+  .sf-b1-tpl span { font-size: 11.5px; color: #94a3b8; }
+
+  @media (max-width: 600px) {
+    #sf-b1-fab { right: 14px; bottom: 64px; padding: 10px 14px; font-size: 12.5px; }
+    #sf-b1-modal { padding: 6px; align-items: flex-end; }
+    .sf-b1-box { max-height: 92vh; border-radius: 18px 18px 12px 12px; }
+    .sf-b1-tpl-grid { grid-template-columns: 1fr; }
+    .sf-b1-input, .sf-b1-select, .sf-b1-textarea { font-size: 16px; }
+  }
+</style>
+
+<button id="sf-b1-fab" type="button">🎓 Môn học & Gym</button>
+
+<div id="sf-b1-modal" role="dialog" aria-modal="true" aria-label="StudyFlow Trạm Môn Học & Gym Linh hoạt">
+  <div class="sf-b1-box" id="sf-b1-box">
+    <div class="sf-b1-head">
+      <h3>🎓 Trạm Môn Học & 🏋️ Lịch Gym Linh Hoạt</h3>
+      <button class="sf-b1-btn sec" id="sf-b1-close" type="button">Đóng</button>
+    </div>
+    <div class="sf-b1-tabs">
+      <button class="sf-b1-tab active" data-b1tab="subjects" type="button">📚 Trạm Môn Học</button>
+      <button class="sf-b1-tab" data-b1tab="gym" type="button">🏋️ Lịch Gym Linh Hoạt</button>
+    </div>
+    <div class="sf-b1-body">
+      <!-- PANEL 1: SUBJECT HUB -->
+      <div class="sf-b1-panel active" id="b1-panel-subjects">
+        <div class="sf-b1-card">
+          <div class="sf-b1-meta" style="margin-bottom:8px;font-weight:600;color:#cbd5e1" id="b1-sub-form-title">➕ Thêm môn học mới</div>
+          <div class="sf-b1-row">
+            <input id="b1-s-name" class="sf-b1-input" style="flex:1.4;min-width:150px" placeholder="Tên môn (VD: Giải tích, Mạch điện...)">
+            <input id="b1-s-code" class="sf-b1-input" style="width:110px" placeholder="Mã / Tag">
+            <input id="b1-s-color" class="sf-b1-input" type="color" value="#6366f1" style="width:48px;height:38px;padding:2px">
+          </div>
+          <div class="sf-b1-row">
+            <input id="b1-s-note" class="sf-b1-input" style="flex:1;min-width:180px" placeholder="Ghi chú ngắn (giảng viên, phòng, mục tiêu...)">
+          </div>
+          <div class="sf-b1-row">
+            <input id="b1-s-nb" class="sf-b1-input" style="flex:1;min-width:160px" placeholder="Link NotebookLM (https://...)">
+            <input id="b1-s-gm" class="sf-b1-input" style="flex:1;min-width:160px" placeholder="Link Gemini / Gem (https://...)">
+            <input id="b1-s-dr" class="sf-b1-input" style="flex:1;min-width:160px" placeholder="Link Google Drive (https://...)">
+          </div>
+          <div class="sf-b1-row" style="margin-bottom:0">
+            <button id="b1-s-save" class="sf-b1-btn good" type="button">Lưu môn học</button>
+            <button id="b1-s-cancel" class="sf-b1-btn sec" type="button" style="display:none">Hủy sửa</button>
+          </div>
+        </div>
+        <div id="b1-sub-due-summary" class="sf-b1-meta" style="margin-bottom:10px"></div>
+        <div id="b1-sub-list"></div>
+      </div>
+
+      <!-- PANEL 2: FLEXIBLE GYM SPLIT -->
+      <div class="sf-b1-panel" id="b1-panel-gym">
+        <div class="sf-b1-meta" style="margin-bottom:8px">
+          Đổi lịch theo tuần bận/rảnh mà <strong>giữ nguyên</strong> lịch sử tập, cân nặng 74 → 80 kg và chuỗi streak.
+        </div>
+        <div class="sf-b1-tpl-grid" id="b1-gym-tpls"></div>
+        <div class="sf-b1-row" id="b1-gym-ppl-row" style="display:none">
+          <span class="sf-b1-meta">Số buổi mục tiêu PPL tuần này:</span>
+          <select id="b1-gym-ppl-goal" class="sf-b1-select">
+            <option value="3">3 buổi/tuần</option>
+            <option value="4">4 buổi/tuần</option>
+            <option value="5">5 buổi/tuần</option>
+            <option value="6">6 buổi/tuần</option>
+          </select>
+        </div>
+        <div id="b1-gym-status" class="sf-b1-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"></div>
+        <div id="b1-gym-sessions"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const K_SUB = 'studyflow_b1_subjects';
+  const K_GYM = 'studyflow_b1_gym';
+  const K_WLOG = 'studyflow_weekly_logs';
+  const SR_CYCLE = [1, 3, 7, 14];
+  const STATUS_FLOW = [
+    { key: 'unread', label: 'Chưa đọc', cls: 'sec' },
+    { key: 'read', label: 'Đã đọc', cls: 'ok' },
+    { key: 'quiz', label: 'Đã tự test Quiz', cls: 'good' },
+    { key: 'review', label: 'Cần ôn lại', cls: 'warn' }
+  ];
+
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const write = (k, v) => {
+    localStorage.setItem(k, JSON.stringify(v));
+    if (window.__sfB1SchedulePush) window.__sfB1SchedulePush();
+  };
+  const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  };
+  const addDays = (iso, days) => {
+    const d = new Date(iso + 'T00:00:00');
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  };
+  const validUrl = (u) => /^https?:\/\//i.test((u || '').trim()) ? u.trim() : '';
+
+  // Dữ liệu mặc định ban đầu
+  const DEFAULT_SUBJECTS = [
+    {
+      id: 'sub_gt', name: 'Giải tích', code: 'MATH', color: '#6366f1',
+      note: 'Ôn đạo hàm, giới hạn & bài tập mẫu',
+      links: { notebooklm: '', gemini: '', drive: '' },
+      materials: []
+    },
+    {
+      id: 'sub_md', name: 'Mạch điện', code: 'EE', color: '#0ea5e9',
+      note: 'Mạch AC/DC, định luật Kirchhoff',
+      links: { notebooklm: '', gemini: '', drive: '' },
+      materials: []
+    },
+    {
+      id: 'sub_ielts', name: 'IELTS', code: 'ENG', color: '#10b981',
+      note: 'Luyện Listening, Reading & Writing Task 2',
+      links: { notebooklm: '', gemini: '', drive: '' },
+      materials: []
+    }
+  ];
+
+  const GYM_TEMPLATES = {
+    upper_lower: {
+      title: 'Upper / Lower (4 buổi/tuần)',
+      desc: 'Mặc định tuần bình thường • Tối ưu tăng cơ/cân',
+      goal: 4,
+      sessions: [
+        { id: 'ul1', name: 'Upper A (Ngực / Lưng / Vai)', exercises: 'Bench Press, Lat Pulldown, OHP, Row, Bicep/Tricep', note: '', lastDoneDate: '' },
+        { id: 'ul2', name: 'Lower A (Đùi trước / Bắp chuối)', exercises: 'Squat, Leg Press, Leg Extension, Calf Raise, Plank', note: '', lastDoneDate: '' },
+        { id: 'ul3', name: 'Upper B (Lưng / Ngực / Tay)', exercises: 'Incline DB Press, Barbell Row, Lateral Raise, Cable Curl', note: '', lastDoneDate: '' },
+        { id: 'ul4', name: 'Lower B (Đùi sau / Mông / Core)', exercises: 'RDL, Leg Curl, Bulgarian Split Squat, Calf Raise', note: '', lastDoneDate: '' }
+      ]
+    },
+    ppl: {
+      title: 'Push / Pull / Legs (3–6 buổi/tuần)',
+      desc: 'Dành cho tuần rảnh • Nhiều thời gian',
+      goal: 6,
+      sessions: [
+        { id: 'ppl1', name: 'Push A (Ngực / Vai / Tay sau)', exercises: 'Bench Press, Incline DB, Lateral Raise, Tricep Pushdown', note: '', lastDoneDate: '' },
+        { id: 'ppl2', name: 'Pull A (Lưng / Tay trước)', exercises: 'Pull-up/Pulldown, Cable Row, Face Pull, DB Curl', note: '', lastDoneDate: '' },
+        { id: 'ppl3', name: 'Legs A (Chân tổng hợp)', exercises: 'Squat, RDL, Leg Press, Calf Raise', note: '', lastDoneDate: '' },
+        { id: 'ppl4', name: 'Push B', exercises: 'OHP, Chest Fly, Dips/Tricep Overhead', note: '', lastDoneDate: '' },
+        { id: 'ppl5', name: 'Pull B', exercises: 'Barbell Row, Single-arm Row, Hammer Curl', note: '', lastDoneDate: '' },
+        { id: 'ppl6', name: 'Legs B', exercises: 'Front/Goblet Squat, Leg Curl, Lunge, Core', note: '', lastDoneDate: '' }
+      ]
+    },
+    full_body: {
+      title: 'Full Body (3 buổi/tuần)',
+      desc: 'Tuần khá bận • Kích thích đủ nhóm cơ lớn',
+      goal: 3,
+      sessions: [
+        { id: 'fb1', name: 'Full Body A', exercises: 'Squat, Bench Press, Barbell Row, Lateral Raise', note: '', lastDoneDate: '' },
+        { id: 'fb2', name: 'Full Body B', exercises: 'RDL, OHP, Lat Pulldown, Curl & Tricep', note: '', lastDoneDate: '' },
+        { id: 'fb3', name: 'Full Body C', exercises: 'Leg Press, Incline DB Press, Cable Row, Core', note: '', lastDoneDate: '' }
+      ]
+    },
+    maintenance: {
+      title: 'Maintenance / Giữ cơ (2 buổi/tuần)',
+      desc: 'Tuần thi / deadline đồ án • Ngắn gọn giữ đà',
+      goal: 2,
+      sessions: [
+        { id: 'mt1', name: 'Giữ cơ Buổi 1 (Push + Squat)', exercises: 'Squat, Bench/Push-up, OHP, Tricep (35–40 phút)', note: '', lastDoneDate: '' },
+        { id: 'mt2', name: 'Giữ cơ Buổi 2 (Pull + Hinge)', exercises: 'RDL, Pulldown/Pull-up, Row, Curl (35–40 phút)', note: '', lastDoneDate: '' }
+      ]
+    }
+  };
+
+  let subjects = read(K_SUB, DEFAULT_SUBJECTS);
+  let gym = read(K_GYM, { templateId: 'upper_lower', weeklyGoal: 4, sessions: GYM_TEMPLATES.upper_lower.sessions });
+  let editingSubId = null;
+
+  // Helpers cho Weekly Review đọc mục tiêu động
+  window.__sfGetGymGoal = () => Number(gym.weeklyGoal) || 4;
+
+  // Modal & Tabs
+  const modal = document.getElementById('sf-b1-modal');
+  const box = document.getElementById('sf-b1-box');
+  document.getElementById('sf-b1-fab').onclick = () => {
+    const h = new Date().getHours();
+    box.classList.toggle('night-soft', h >= 23 || h < 5);
+    modal.classList.add('open');
+    renderSubjects();
+    renderGym();
+  };
+  document.getElementById('sf-b1-close').onclick = () => modal.classList.remove('open');
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+  document.querySelectorAll('.sf-b1-tab').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.sf-b1-tab, .sf-b1-panel').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('b1-panel-' + btn.dataset.b1tab).classList.add('active');
+    };
+  });
+
+  // ===== PHẦN 1: SUBJECT HUB =====
+  function resetSubForm() {
+    editingSubId = null;
+    document.getElementById('b1-sub-form-title').textContent = '➕ Thêm môn học mới';
+    document.getElementById('b1-s-cancel').style.display = 'none';
+    ['b1-s-name','b1-s-code','b1-s-note','b1-s-nb','b1-s-gm','b1-s-dr'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('b1-s-color').value = '#6366f1';
+  }
+  document.getElementById('b1-s-cancel').onclick = resetSubForm;
+
+  document.getElementById('b1-s-save').onclick = () => {
+    const name = document.getElementById('b1-s-name').value.trim();
+    if (!name) return alert('Nhập tên môn học nhé!');
+    const payload = {
+      name,
+      code: (document.getElementById('b1-s-code').value.trim() || name.slice(0, 4)).toUpperCase(),
+      color: document.getElementById('b1-s-color').value || '#6366f1',
+      note: document.getElementById('b1-s-note').value.trim(),
+      links: {
+        notebooklm: document.getElementById('b1-s-nb').value.trim(),
+        gemini: document.getElementById('b1-s-gm').value.trim(),
+        drive: document.getElementById('b1-s-dr').value.trim()
+      }
+    };
+    if (editingSubId) {
+      const idx = subjects.findIndex(s => s.id === editingSubId);
+      if (idx > -1) subjects[idx] = { ...subjects[idx], ...payload };
+    } else {
+      subjects.unshift({ id: 'sub_' + Date.now().toString(36), ...payload, materials: [] });
+    }
+    write(K_SUB, subjects);
+    resetSubForm();
+    renderSubjects();
+  };
+
+  function renderSubjects() {
+    const today = todayISO();
+    let dueTotal = 0;
+    subjects.forEach(s => (s.materials || []).forEach(m => {
+      if (m.nextReview && m.nextReview <= today) dueTotal++;
+    }));
+    document.getElementById('b1-sub-due-summary').innerHTML = dueTotal > 0
+      ? `🔔 Có <strong style="color:#fde68a">${dueTotal} tài liệu đến hạn ôn hôm nay</strong> (Spaced Repetition 1–3–7–14 ngày).`
+      : '✅ Hôm nay không có tài liệu quá hạn ôn tập.';
+
+    const listEl = document.getElementById('b1-sub-list');
+    if (!subjects.length) {
+      listEl.innerHTML = '<div class="sf-b1-meta">Chưa có môn học nào. Thêm môn đầu tiên ở form trên nhé!</div>';
+      return;
+    }
+
+    listEl.innerHTML = subjects.map(s => {
+      const nb = validUrl(s.links?.notebooklm);
+      const gm = validUrl(s.links?.gemini);
+      const dr = validUrl(s.links?.drive);
+      const mats = (s.materials || []).map(m => {
+        const st = STATUS_FLOW.find(x => x.key === m.status) || STATUS_FLOW[0];
+        const isDue = m.nextReview && m.nextReview <= today;
+        const mUrl = validUrl(m.url);
+        const daysLeft = SR_CYCLE[Math.min(m.srStep || 0, SR_CYCLE.length - 1)];
+        return `
+          <div class="sf-b1-mat ${isDue ? 'due' : ''}">
+            <div style="flex:1;min-width:180px">
+              ${mUrl ? `<a href="${esc(mUrl)}" target="_blank" rel="noopener" style="color:#bae6fd;font-weight:600;text-decoration:none">${esc(m.title)}</a>` : `<strong>${esc(m.title)}</strong>`}
+              ${isDue ? '<span class="sf-b1-due-badge">Đến hạn ôn!</span>' : ''}
+              <div class="sf-b1-meta">
+                Thêm: ${esc(m.addedDate || today)} • Ôn tiếp: <b>${esc(m.nextReview || '—')}</b> (chu kỳ ${daysLeft}d)
+              </div>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <button class="sf-b1-btn sm ${st.cls}" type="button" data-mstatus="${esc(s.id)}:${esc(m.id)}" title="Đổi trạng thái Active Recall">${st.label}</button>
+              <button class="sf-b1-btn sm good" type="button" data-mreview="${esc(s.id)}:${esc(m.id)}">Đã ôn xong</button>
+              <button class="sf-b1-btn sm sec" type="button" data-mprompt="${esc(s.id)}:${esc(m.id)}">📋 Copy Prompt</button>
+              <button class="sf-b1-btn sm danger" type="button" data-mdel="${esc(s.id)}:${esc(m.id)}">Xóa</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      return `
+        <div class="sf-b1-card" style="border-left:4px solid ${esc(s.color || '#6366f1')}">
+          <div class="sf-b1-subhead">
+            <div>
+              <span class="sf-b1-tag" style="background:${esc(s.color || '#6366f1')}">${esc(s.code)}</span>
+              <strong style="font-size:15px">${esc(s.name)}</strong>
+              ${s.note ? `<div class="sf-b1-meta" style="margin-top:3px">${esc(s.note)}</div>` : ''}
+            </div>
+            <div style="display:flex;gap:5px">
+              <button class="sf-b1-btn sm sec" type="button" data-sedit="${esc(s.id)}">Sửa</button>
+              <button class="sf-b1-btn sm danger" type="button" data-sdel="${esc(s.id)}">Xóa</button>
+            </div>
+          </div>
+          <div class="sf-b1-links">
+            <a class="sf-b1-link ${nb ? '' : 'disabled'}" href="${nb ? esc(nb) : '#'}" target="_blank" rel="noopener">📓 NotebookLM</a>
+            <a class="sf-b1-link ${gm ? '' : 'disabled'}" href="${gm ? esc(gm) : '#'}" target="_blank" rel="noopener">✨ Gemini / Gem</a>
+            <a class="sf-b1-link ${dr ? '' : 'disabled'}" href="${dr ? esc(dr) : '#'}" target="_blank" rel="noopener">📁 Google Drive</a>
+          </div>
+          <div class="sf-b1-row" style="margin-top:8px;margin-bottom:4px">
+            <input class="sf-b1-input" style="flex:1;min-width:140px;padding:6px 9px;font-size:13px" id="mt-${esc(s.id)}" placeholder="Tên tài liệu (VD: Chương 1)...">
+            <input class="sf-b1-input" style="flex:1.1;min-width:150px;padding:6px 9px;font-size:13px" id="mu-${esc(s.id)}" placeholder="Link tài liệu (tùy chọn)">
+            <button class="sf-b1-btn sm ok" type="button" data-madd="${esc(s.id)}">+ Tài liệu</button>
+          </div>
+          ${mats || '<div class="sf-b1-meta" style="margin-top:6px">Chưa có tài liệu nào trong môn này.</div>'}
+        </div>`;
+    }).join('');
+
+    // Gắn sự kiện môn học
+    listEl.querySelectorAll('[data-sedit]').forEach(b => b.onclick = () => {
+      const s = subjects.find(x => x.id === b.dataset.sedit); if (!s) return;
+      editingSubId = s.id;
+      document.getElementById('b1-sub-form-title').textContent = `✏️ Đang sửa: ${s.name}`;
+      document.getElementById('b1-s-cancel').style.display = 'inline-block';
+      document.getElementById('b1-s-name').value = s.name;
+      document.getElementById('b1-s-code').value = s.code || '';
+      document.getElementById('b1-s-color').value = s.color || '#6366f1';
+      document.getElementById('b1-s-note').value = s.note || '';
+      document.getElementById('b1-s-nb').value = s.links?.notebooklm || '';
+      document.getElementById('b1-s-gm').value = s.links?.gemini || '';
+      document.getElementById('b1-s-dr').value = s.links?.drive || '';
+    });
+    listEl.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => {
+      if (!confirm('Xóa môn học này cùng toàn bộ tài liệu bên trong?')) return;
+      subjects = subjects.filter(x => x.id !== b.dataset.sdel);
+      write(K_SUB, subjects); renderSubjects();
+    });
+    listEl.querySelectorAll('[data-madd]').forEach(b => b.onclick = () => {
+      const sid = b.dataset.madd;
+      const title = document.getElementById('mt-' + sid).value.trim();
+      const url = document.getElementById('mu-' + sid).value.trim();
+      if (!title) return alert('Nhập tên tài liệu!');
+      const s = subjects.find(x => x.id === sid); if (!s) return;
+      s.materials = s.materials || [];
+      const t = todayISO();
+      s.materials.unshift({
+        id: 'm_' + Date.now().toString(36),
+        title, url, addedDate: t, status: 'unread',
+        srStep: 0, nextReview: addDays(t, SR_CYCLE[0])
+      });
+      write(K_SUB, subjects); renderSubjects();
+    });
+    listEl.querySelectorAll('[data-mstatus]').forEach(b => b.onclick = () => {
+      const [sid, mid] = b.dataset.mstatus.split(':');
+      const m = subjects.find(x => x.id === sid)?.materials?.find(y => y.id === mid); if (!m) return;
+      const curIdx = STATUS_FLOW.findIndex(x => x.key === m.status);
+      m.status = STATUS_FLOW[(curIdx + 1) % STATUS_FLOW.length].key;
+      write(K_SUB, subjects); renderSubjects();
+    });
+    listEl.querySelectorAll('[data-mreview]').forEach(b => b.onclick = () => {
+      const [sid, mid] = b.dataset.mreview.split(':');
+      const m = subjects.find(x => x.id === sid)?.materials?.find(y => y.id === mid); if (!m) return;
+      const nextStep = Math.min((m.srStep || 0) + 1, SR_CYCLE.length - 1);
+      m.srStep = nextStep;
+      m.nextReview = addDays(todayISO(), SR_CYCLE[nextStep]);
+      if (m.status === 'review' || m.status === 'unread') m.status = 'read';
+      write(K_SUB, subjects); renderSubjects();
+    });
+    listEl.querySelectorAll('[data-mprompt]').forEach(b => b.onclick = () => {
+      const [sid, mid] = b.dataset.mprompt.split(':');
+      const s = subjects.find(x => x.id === sid);
+      const m = s?.materials?.find(y => y.id === mid); if (!s || !m) return;
+      const prompt = `Hãy tóm tắt 3 ý chính và tạo 5 câu hỏi trắc nghiệm để tôi ôn tập tài liệu "${m.title}" thuộc môn "${s.name}".`;
+      navigator.clipboard.writeText(prompt).then(() => {
+        const old = b.textContent; b.textContent = '✅ Đã copy!';
+        setTimeout(() => b.textContent = old, 1400);
+      });
+    });
+    listEl.querySelectorAll('[data-mdel]').forEach(b => b.onclick = () => {
+      const [sid, mid] = b.dataset.mdel.split(':');
+      const s = subjects.find(x => x.id === sid); if (!s) return;
+      s.materials = s.materials.filter(y => y.id !== mid);
+      write(K_SUB, subjects); renderSubjects();
+    });
+  }
+
+  // ===== PHẦN 2: FLEXIBLE GYM SPLIT =====
+  function countWeekGymDone() {
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const day = now.getDay();
+    const mon = new Date(now);
+    mon.setDate(now.getDate() + (day === 0 ? -6 : 1 - day));
+    const logs = read(K_WLOG, {});
+    let done = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(mon); d.setDate(mon.getDate() + i);
+      const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      if (logs[iso]?.gym) done++;
+    }
+    return done;
+  }
+
+  function renderGym() {
+    document.getElementById('b1-gym-tpls').innerHTML = Object.entries(GYM_TEMPLATES).map(([id, t]) => `
+      <button class="sf-b1-tpl ${gym.templateId === id ? 'active' : ''}" type="button" data-tpl="${id}">
+        <strong>${esc(t.title)}</strong>
+        <span>${esc(t.desc)}</span>
+      </button>`).join('');
+
+    const pplRow = document.getElementById('b1-gym-ppl-row');
+    pplRow.style.display = gym.templateId === 'ppl' ? 'flex' : 'none';
+    document.getElementById('b1-gym-ppl-goal').value = String(gym.weeklyGoal || 4);
+
+    const done = countWeekGymDone();
+    const goal = Number(gym.weeklyGoal) || 4;
+    const pct = Math.min(100, Math.round((done / goal) * 100));
+    document.getElementById('b1-gym-status').innerHTML = `
+      <div>
+        <div class="sf-b1-meta">Tiến độ tuần này (đồng bộ Thẻ Tổng kết tuần)</div>
+        <strong style="font-size:19px">${done}/${goal} buổi (${pct}%)</strong>
+      </div>
+      <div class="sf-b1-meta">Lịch hiện tại: <b>${esc(GYM_TEMPLATES[gym.templateId]?.title || '')}</b></div>`;
+
+    const sesEl = document.getElementById('b1-gym-sessions');
+    const tToday = todayISO();
+    sesEl.innerHTML = (gym.sessions || []).map((ses, i) => {
+      const doneToday = ses.lastDoneDate === tToday;
+      return `
+        <div class="sf-b1-card" style="margin-bottom:8px">
+          <div class="sf-b1-row" style="margin-bottom:6px">
+            <input class="sf-b1-input" style="flex:1;min-width:160px;font-weight:700" data-sname="${i}" value="${esc(ses.name)}">
+            <button class="sf-b1-btn ${doneToday ? 'good' : 'ok'}" type="button" data-sdone="${i}">
+              ${doneToday ? '✅ Đã tập hôm nay' : '☐ Tick tập hôm nay'}
+            </button>
+          </div>
+          <input class="sf-b1-input" style="width:100%;margin-bottom:6px;font-size:13px" data-sex="${i}" value="${esc(ses.exercises || '')}" placeholder="Danh sách bài tập (cách nhau bằng dấu phẩy)">
+          <input class="sf-b1-input" style="width:100%;font-size:13px" data-snote="${i}" value="${esc(ses.note || '')}" placeholder="Ghi chú mức tạ / cảm giác sau buổi tập...">
+        </div>`;
+    }).join('');
+
+    document.querySelectorAll('[data-tpl]').forEach(btn => btn.onclick = () => {
+      const id = btn.dataset.tpl;
+      const tpl = GYM_TEMPLATES[id];
+      gym = {
+        templateId: id,
+        weeklyGoal: tpl.goal,
+        sessions: tpl.sessions.map(x => ({ ...x }))
+      };
+      write(K_GYM, gym);
+      renderGym();
+    });
+    document.getElementById('b1-gym-ppl-goal').onchange = (e) => {
+      gym.weeklyGoal = Number(e.target.value) || 6;
+      write(K_GYM, gym);
+      renderGym();
+    };
+    sesEl.querySelectorAll('[data-sname]').forEach(inp => inp.onchange = () => {
+      gym.sessions[inp.dataset.sname].name = inp.value; write(K_GYM, gym);
+    });
+    sesEl.querySelectorAll('[data-sex]').forEach(inp => inp.onchange = () => {
+      gym.sessions[inp.dataset.sex].exercises = inp.value; write(K_GYM, gym);
+    });
+    sesEl.querySelectorAll('[data-snote]').forEach(inp => inp.onchange = () => {
+      gym.sessions[inp.dataset.snote].note = inp.value; write(K_GYM, gym);
+    });
+    sesEl.querySelectorAll('[data-sdone]').forEach(btn => btn.onclick = () => {
+      const i = Number(btn.dataset.sdone);
+      const t = todayISO();
+      const willDone = gym.sessions[i].lastDoneDate !== t;
+      gym.sessions[i].lastDoneDate = willDone ? t : '';
+      write(K_GYM, gym);
+
+      // Đồng bộ trạng thái hôm nay vào Weekly Review Card
+      const logs = read(K_WLOG, {});
+      logs[t] = { ...(logs[t] || {}), gym: willDone || gym.sessions.some(x => x.lastDoneDate === t) };
+      write(K_WLOG, logs);
+      renderGym();
+    });
+  }
+
+  // Hook cho đồng bộ Firestore
+  window.__sfB1GetLocal = () => ({
+    studyflow_b1_subjects: localStorage.getItem(K_SUB) || '',
+    studyflow_b1_gym: localStorage.getItem(K_GYM) || '',
+    studyflow_weekly_logs: localStorage.getItem(K_WLOG) || '',
+    updatedAt: Date.now()
+  });
+  window.__sfB1ApplyRemote = (data) => {
+    if (!data) return;
+    if (typeof data.studyflow_b1_subjects === 'string' && data.studyflow_b1_subjects) {
+      localStorage.setItem(K_SUB, data.studyflow_b1_subjects);
+      subjects = read(K_SUB, DEFAULT_SUBJECTS);
+    }
+    if (typeof data.studyflow_b1_gym === 'string' && data.studyflow_b1_gym) {
+      localStorage.setItem(K_GYM, data.studyflow_b1_gym);
+      gym = read(K_GYM, gym);
+    }
+    if (typeof data.studyflow_weekly_logs === 'string' && data.studyflow_weekly_logs) {
+      localStorage.setItem(K_WLOG, data.studyflow_weekly_logs);
+    }
+    if (modal.classList.contains('open')) { renderSubjects(); renderGym(); }
+  };
+  let pushTimer = null;
+  window.__sfB1SchedulePush = () => {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => { if (window.__sfB1Push) window.__sfB1Push(); }, 700);
+  };
+})();
+</script>
+<!-- ===== END STUDYFLOW BATCH 1 ===== -->
 </body>
 </html>
