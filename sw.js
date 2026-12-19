@@ -1,5 +1,5 @@
 // Tăng số phiên bản này mỗi khi bạn cập nhật index.html lên GitHub Pages
-const CACHE_VERSION = 'studyflow-v1.4.0';
+const CACHE_VERSION = 'studyflow-v1.5.0';
 
 const SHELL_ASSETS = [
   './',
