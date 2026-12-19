@@ -1811,5 +1811,337 @@
       loadGateAndRoute();
     }
   </script>
+  <!-- ===== STUDYFLOW PHASE 4: DROP-IN HUB ===== -->
+<style>
+  #sf-p4-fab {
+    position: fixed; right: 20px; bottom: 20px; z-index: 9990;
+    padding: 12px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2);
+    background: linear-gradient(135deg, #6366f1, #06b6d4); color: #fff;
+    font: 600 14px/1 system-ui, -apple-system, sans-serif;
+    cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    transition: transform .15s ease;
+  }
+  #sf-p4-fab:hover { transform: translateY(-2px); }
+  #sf-p4-modal {
+    display: none; position: fixed; inset: 0; z-index: 9995;
+    background: rgba(9, 13, 28, .72); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  #sf-p4-modal.open { display: flex; }
+  .sf-p4-box {
+    width: min(860px, 100%); max-height: 88vh; overflow: hidden;
+    display: flex; flex-direction: column; border-radius: 18px;
+    background: #0f172a; color: #e2e8f0; border: 1px solid rgba(148,163,184,.25);
+    box-shadow: 0 24px 60px rgba(0,0,0,.55); font-family: system-ui, -apple-system, sans-serif;
+  }
+  .sf-p4-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 18px; border-bottom: 1px solid rgba(148,163,184,.18);
+  }
+  .sf-p4-head h3 { margin: 0; font-size: 16px; }
+  .sf-p4-tabs {
+    display: flex; gap: 6px; padding: 10px 18px; flex-wrap: wrap;
+    border-bottom: 1px solid rgba(148,163,184,.14); background: rgba(15,23,42,.6);
+  }
+  .sf-p4-tab {
+    padding: 7px 12px; border-radius: 10px; border: 1px solid transparent;
+    background: transparent; color: #94a3b8; cursor: pointer; font-weight: 600; font-size: 13px;
+  }
+  .sf-p4-tab.active { background: rgba(99,102,241,.22); color: #e0e7ff; border-color: rgba(99,102,241,.45); }
+  .sf-p4-body { padding: 16px 18px; overflow-y: auto; flex: 1; }
+  .sf-p4-panel { display: none; }
+  .sf-p4-panel.active { display: block; }
+  .sf-p4-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .sf-p4-input, .sf-p4-select, .sf-p4-textarea {
+    background: #1e293b; color: #f1f5f9; border: 1px solid rgba(148,163,184,.25);
+    border-radius: 10px; padding: 9px 12px; font-size: 14px; outline: none;
+  }
+  .sf-p4-input:focus, .sf-p4-textarea:focus { border-color: #38bdf8; }
+  .sf-p4-btn {
+    background: #4f46e5; color: #fff; border: none; border-radius: 10px;
+    padding: 9px 14px; font-weight: 600; font-size: 13px; cursor: pointer;
+  }
+  .sf-p4-btn.sec { background: #334155; color: #e2e8f0; }
+  .sf-p4-btn.ok { background: #0891b2; }
+  .sf-p4-btn.danger { background: #be123c; }
+  .sf-p4-list { display: grid; gap: 8px; margin-top: 10px; }
+  .sf-p4-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 12px; background: #1e293b;
+    border: 1px solid rgba(148,163,184,.16);
+  }
+  .sf-p4-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+    background: rgba(56,189,248,.18); color: #7dd3fc; margin-left: 6px;
+  }
+  .sf-p4-badge.high { background: rgba(244,63,94,.2); color: #fda4af; }
+  .sf-p4-badge.med { background: rgba(245,158,11,.2); color: #fde68a; }
+  .sf-p4-meta { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+  .sf-p4-hint { font-size: 12px; color: #94a3b8; margin-bottom: 10px; line-height: 1.5; }
+</style>
+
+<button id="sf-p4-fab" type="button">⚡ Hub GĐ4</button>
+
+<div id="sf-p4-modal" role="dialog" aria-modal="true" aria-label="StudyFlow Phase 4 Hub">
+  <div class="sf-p4-box">
+    <div class="sf-p4-head">
+      <h3>🚀 StudyFlow — Giai đoạn 4 Hub</h3>
+      <button class="sf-p4-btn sec" type="button" id="sf-p4-close">Đóng</button>
+    </div>
+    <div class="sf-p4-tabs">
+      <button class="sf-p4-tab active" data-tab="quick">⚡ Quick-Add</button>
+      <button class="sf-p4-tab" data-tab="sources">📚 Học liệu</button>
+      <button class="sf-p4-tab" data-tab="pad">📝 Scratchpad</button>
+      <button class="sf-p4-tab" data-tab="backup">📅 .ics & JSON</button>
+    </div>
+    <div class="sf-p4-body">
+      <!-- Tab 1: Quick-Add -->
+      <div class="sf-p4-panel active" id="p4-tab-quick">
+        <div class="sf-p4-hint">
+          Cú pháp: <code>Nội dung #tag !high|!med|!low @YYYY-MM-DD HH:MM</code><br>
+          Ví dụ: <code>Luyện IELTS Reading #ielts !high @2026-12-20 20:00</code>
+        </div>
+        <div class="sf-p4-row">
+          <input id="p4-q-input" class="sf-p4-input" style="flex:1;min-width:220px" placeholder="Nhập nhanh công việc...">
+          <button id="p4-q-add" class="sf-p4-btn" type="button">Thêm</button>
+          <button id="p4-q-ics" class="sf-p4-btn ok" type="button">Xuất .ics</button>
+        </div>
+        <div id="p4-q-list" class="sf-p4-list"></div>
+      </div>
+
+      <!-- Tab 2: Academic Sources Hub -->
+      <div class="sf-p4-panel" id="p4-tab-sources">
+        <div class="sf-p4-row">
+          <input id="p4-s-title" class="sf-p4-input" style="flex:1;min-width:160px" placeholder="Tên tài liệu / trang web">
+          <input id="p4-s-url" class="sf-p4-input" style="flex:1.2;min-width:180px" placeholder="https://...">
+          <select id="p4-s-cat" class="sf-p4-select">
+            <option value="IUH">IUH / Tự động hóa</option>
+            <option value="IELTS">IELTS</option>
+            <option value="Gym">Gym / Sức khỏe</option>
+            <option value="Khác">Khác</option>
+          </select>
+          <button id="p4-s-add" class="sf-p4-btn" type="button">Lưu nguồn</button>
+        </div>
+        <div class="sf-p4-row">
+          <input id="p4-s-filter" class="sf-p4-input" style="flex:1" placeholder="Tìm nhanh học liệu...">
+        </div>
+        <div id="p4-s-list" class="sf-p4-list"></div>
+      </div>
+
+      <!-- Tab 3: Scratchpad -->
+      <div class="sf-p4-panel" id="p4-tab-pad">
+        <div class="sf-p4-hint" id="p4-pad-status">Tự động lưu trên trình duyệt.</div>
+        <textarea id="p4-pad-text" class="sf-p4-textarea" style="width:100%;min-height:260px;box-sizing:border-box;resize:vertical" placeholder="Ghi nháp ý tưởng, dàn ý IELTS, công thức hoặc lịch tập..."></textarea>
+        <div class="sf-p4-row" style="margin-top:10px">
+          <button id="p4-pad-copy" class="sf-p4-btn ok" type="button">Copy nháp</button>
+          <button id="p4-pad-clear" class="sf-p4-btn danger" type="button">Xóa trắng</button>
+        </div>
+      </div>
+
+      <!-- Tab 4: Calendar .ics & JSON Backup -->
+      <div class="sf-p4-panel" id="p4-tab-backup">
+        <div class="sf-p4-hint">
+          Xuất toàn bộ dữ liệu StudyFlow (bao gồm các khóa <code>localStorage</code> hiện có và dữ liệu Giai đoạn 4) thành 1 file <code>.json</code> để sao lưu hoặc chuyển máy.
+        </div>
+        <div class="sf-p4-row">
+          <button id="p4-b-export-ics" class="sf-p4-btn ok" type="button">📅 Tải lịch .ics (Notion / Google Calendar)</button>
+          <button id="p4-b-export-json" class="sf-p4-btn" type="button">💾 Xuất bản sao lưu .json</button>
+          <label class="sf-p4-btn sec" style="display:inline-flex;align-items:center">
+            📂 Nhập file .json
+            <input id="p4-b-import-json" type="file" accept="application/json" style="display:none">
+          </label>
+        </div>
+        <div id="p4-b-info" class="sf-p4-meta" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const K_TASKS = 'studyflow_p4_tasks';
+  const K_SOURCES = 'studyflow_p4_sources';
+  const K_PAD = 'studyflow_p4_scratchpad';
+
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+  // Modal & Tabs
+  const modal = document.getElementById('sf-p4-modal');
+  document.getElementById('sf-p4-fab').onclick = () => { modal.classList.add('open'); updateBackupInfo(); };
+  document.getElementById('sf-p4-close').onclick = () => modal.classList.remove('open');
+  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+  document.querySelectorAll('.sf-p4-tab').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.sf-p4-tab,.sf-p4-panel').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('p4-tab-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'backup') updateBackupInfo();
+    };
+  });
+
+  // 1. Quick-Add Parser
+  let tasks = load(K_TASKS, []);
+  function parseQuick(raw) {
+    let text = raw.trim();
+    const tagMatch = text.match(/#([\p{L}\w-]+)/u);
+    const prioMatch = text.match(/!(high|med|low)\b/i);
+    const dateMatch = text.match(/@(\d{4}-\d{2}-\d{2})/);
+    const timeMatch = text.match(/\b(\d{1,2}:\d{2})\b/);
+    text = text
+      .replace(/#[\p{L}\w-]+/gu, '')
+      .replace(/!(high|med|low)\b/ig, '')
+      .replace(/@\d{4}-\d{2}-\d{2}/, '')
+      .replace(/\b\d{1,2}:\d{2}\b/, '')
+      .replace(/\s+/g, ' ').trim();
+    return {
+      id: Date.now() + Math.random().toString(36).slice(2, 6),
+      title: text || raw.trim(),
+      tag: tagMatch ? tagMatch[1] : 'Chung',
+      priority: prioMatch ? prioMatch[1].toLowerCase() : 'low',
+      date: dateMatch ? dateMatch[1] : '',
+      time: timeMatch ? timeMatch[1].padStart(5, '0') : '20:00',
+      done: false
+    };
+  }
+  function renderTasks() {
+    const el = document.getElementById('p4-q-list');
+    if (!tasks.length) { el.innerHTML = '<div class="sf-p4-meta">Chưa có công việc nào. Thử gõ ở ô phía trên nhé!</div>'; return; }
+    el.innerHTML = tasks.map((t, i) => `
+      <div class="sf-p4-item">
+        <div>
+          <label style="cursor:pointer;${t.done ? 'text-decoration:line-through;opacity:.55' : ''}">
+            <input type="checkbox" ${t.done ? 'checked' : ''} data-toggle="${i}"> <strong>${esc(t.title)}</strong>
+          </label>
+          <span class="sf-p4-badge ${t.priority}">${esc(t.priority)}</span>
+          <span class="sf-p4-badge">#${esc(t.tag)}</span>
+          ${t.date ? `<div class="sf-p4-meta">📅 ${esc(t.date)} ${esc(t.time)}</div>` : ''}
+        </div>
+        <button class="sf-p4-btn danger" type="button" data-del="${i}">Xóa</button>
+      </div>`).join('');
+    el.querySelectorAll('[data-toggle]').forEach(cb => cb.onchange = () => { tasks[cb.dataset.toggle].done = cb.checked; save(K_TASKS, tasks); renderTasks(); });
+    el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { tasks.splice(b.dataset.del, 1); save(K_TASKS, tasks); renderTasks(); });
+  }
+  function addQuick() {
+    const inp = document.getElementById('p4-q-input');
+    if (!inp.value.trim()) return;
+    tasks.unshift(parseQuick(inp.value));
+    save(K_TASKS, tasks);
+    inp.value = '';
+    renderTasks();
+  }
+  document.getElementById('p4-q-add').onclick = addQuick;
+  document.getElementById('p4-q-input').onkeydown = e => { if (e.key === 'Enter') addQuick(); };
+  renderTasks();
+
+  // 2. Academic Sources Hub
+  const defaultSources = [
+    { id: 'd1', title: 'Cổng thông tin IUH', url: 'https://iuh.edu.vn', cat: 'IUH' },
+    { id: 'd2', title: 'Cambridge Dictionary', url: 'https://dictionary.cambridge.org', cat: 'IELTS' }
+  ];
+  let sources = load(K_SOURCES, defaultSources);
+  function renderSources() {
+    const q = document.getElementById('p4-s-filter').value.trim().toLowerCase();
+    const list = sources.filter(s => !q || (s.title + s.url + s.cat).toLowerCase().includes(q));
+    const el = document.getElementById('p4-s-list');
+    if (!list.length) { el.innerHTML = '<div class="sf-p4-meta">Không tìm thấy học liệu phù hợp.</div>'; return; }
+    el.innerHTML = list.map(s => `
+      <div class="sf-p4-item">
+        <div style="min-width:0">
+          <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;font-weight:600;text-decoration:none">${esc(s.title)}</a>
+          <span class="sf-p4-badge">${esc(s.cat)}</span>
+          <div class="sf-p4-meta" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.url)}</div>
+        </div>
+        <button class="sf-p4-btn danger" type="button" data-sdel="${esc(s.id)}">Xóa</button>
+      </div>`).join('');
+    el.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => {
+      sources = sources.filter(x => x.id !== b.dataset.sdel);
+      save(K_SOURCES, sources); renderSources();
+    });
+  }
+  document.getElementById('p4-s-add').onclick = () => {
+    const title = document.getElementById('p4-s-title').value.trim();
+    const url = document.getElementById('p4-s-url').value.trim();
+    const cat = document.getElementById('p4-s-cat').value;
+    if (!title || !/^https?:\/\//i.test(url)) { alert('Nhập đủ tên và link bắt đầu bằng https://'); return; }
+    sources.unshift({ id: Date.now().toString(36), title, url, cat });
+    save(K_SOURCES, sources);
+    document.getElementById('p4-s-title').value = '';
+    document.getElementById('p4-s-url').value = '';
+    renderSources();
+  };
+  document.getElementById('p4-s-filter').oninput = renderSources;
+  renderSources();
+
+  // 3. Scratchpad
+  const padEl = document.getElementById('p4-pad-text');
+  const padStatus = document.getElementById('p4-pad-status');
+  padEl.value = localStorage.getItem(K_PAD) || '';
+  const updPadStat = (extra = '') => { padStatus.textContent = `${padEl.value.length} ký tự ${extra}`.trim(); };
+  updPadStat();
+  padEl.oninput = () => {
+    localStorage.setItem(K_PAD, padEl.value);
+    updPadStat('• Đã lưu lúc ' + new Date().toLocaleTimeString('vi-VN'));
+  };
+  document.getElementById('p4-pad-copy').onclick = () => navigator.clipboard.writeText(padEl.value).then(() => updPadStat('• Đã copy!'));
+  document.getElementById('p4-pad-clear').onclick = () => {
+    if (!confirm('Xóa toàn bộ nội dung nháp?')) return;
+    padEl.value = ''; localStorage.setItem(K_PAD, ''); updPadStat('• Đã xóa trắng');
+  };
+
+  // 4. .ics & JSON Backup
+  function downloadFile(name, content, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+  function exportICS() {
+    const dated = tasks.filter(t => t.date && !t.done);
+    if (!dated.length) { alert('Chưa có task nào có ngày (@YYYY-MM-DD) để xuất .ics!'); return; }
+    const fmt = (d, tm) => d.replace(/-/g, '') + 'T' + (tm || '20:00').replace(':', '') + '00';
+    const events = dated.map(t => {
+      const start = fmt(t.date, t.time);
+      const h = Math.min(23, parseInt((t.time || '20:00').split(':')[0], 10) + 1);
+      const end = t.date.replace(/-/g, '') + 'T' + String(h).padStart(2, '0') + (t.time || '20:00').split(':')[1] + '00';
+      return `BEGIN:VEVENT\r\nUID:${t.id}@studyflow\r\nDTSTART:${start}\r\nDTEND:${end}\r\nSUMMARY:[${t.tag}] ${t.title}\r\nEND:VEVENT`;
+    }).join('\r\n');
+    downloadFile('studyflow-tasks.ics', `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//StudyFlow//VI\r\n${events}\r\nEND:VCALENDAR`, 'text/calendar;charset=utf-8');
+  }
+  document.getElementById('p4-q-ics').onclick = exportICS;
+  document.getElementById('p4-b-export-ics').onclick = exportICS;
+
+  function updateBackupInfo() {
+    const keys = Object.keys(localStorage).filter(k => k.toLowerCase().includes('studyflow'));
+    document.getElementById('p4-b-info').textContent = `Hiện đang lưu ${keys.length} mục dữ liệu StudyFlow trên trình duyệt này.`;
+  }
+  document.getElementById('p4-b-export-json').onclick = () => {
+    const dump = { exportedAt: new Date().toISOString(), app: 'StudyFlow', data: {} };
+    Object.keys(localStorage).forEach(k => {
+      if (k.toLowerCase().includes('studyflow')) dump.data[k] = localStorage.getItem(k);
+    });
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadFile(`studyflow-backup-${stamp}.json`, JSON.stringify(dump, null, 2), 'application/json');
+  };
+  document.getElementById('p4-b-import-json').onchange = (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        const obj = parsed.data || parsed;
+        Object.entries(obj).forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
+        tasks = load(K_TASKS, []); sources = load(K_SOURCES, defaultSources);
+        padEl.value = localStorage.getItem(K_PAD) || '';
+        renderTasks(); renderSources(); updPadStat('• Đã khôi phục'); updateBackupInfo();
+        alert('Khôi phục dữ liệu thành công!');
+      } catch { alert('File JSON không hợp lệ.'); }
+    };
+    reader.readAsText(file);
+  };
+})();
+</script>
+<!-- ===== END STUDYFLOW PHASE 4 ===== -->
 </body>
 </html>
