@@ -1858,6 +1858,25 @@ onAuthStateChanged(auth, (user) => {
     }
   });
 });
+    // ===== ĐỒNG BỘ ĐỢT 2 (FOCUS, ĂN UỐNG & GIẤC NGỦ) LÊN FIRESTORE =====
+onAuthStateChanged(auth, (user) => {
+  if (!user || !isAdminUser(user)) return;
+  const b2Ref = doc(db, "users", user.uid, "studyflow", "batch2_daily");
+
+  window.__sfB2Push = async () => {
+    try {
+      await setDoc(b2Ref, window.__sfB2GetLocal(), { merge: true });
+    } catch (e) {
+      console.warn("Lỗi đồng bộ Đợt 2:", e);
+    }
+  };
+
+  onSnapshot(b2Ref, (snap) => {
+    if (snap.exists() && window.__sfB2ApplyRemote) {
+      window.__sfB2ApplyRemote(snap.data());
+    }
+  });
+});
   </script>
   <!-- ===== STUDYFLOW PHASE 4: DROP-IN HUB ===== -->
 <style>
@@ -3660,5 +3679,554 @@ onAuthStateChanged(auth, (user) => {
 })();
 </script>
 <!-- ===== END STUDYFLOW BATCH 1 ===== -->
+  <!-- ===== STUDYFLOW BATCH 2: FOCUS, MEALS & SLEEP ===== -->
+<style>
+  #sf-b2-fab {
+    position: fixed;
+    left: 20px;
+    bottom: 72px;
+    z-index: 9989;
+    padding: 11px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    color: #fff;
+    font: 600 13.5px/1 system-ui, -apple-system, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    transition: transform 0.15s ease;
+  }
+  #sf-b2-fab:hover { transform: translateY(-2px); }
+
+  #sf-b2-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9997;
+    background: rgba(9, 13, 28, 0.74);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  #sf-b2-modal.open { display: flex; }
+
+  .sf-b2-box {
+    width: min(720px, 100%);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .sf-b2-box.night-soft { background: #090d16; border-color: rgba(129, 140, 248, 0.25); }
+
+  .sf-b2-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .sf-b2-head h3 { margin: 0; font-size: 16px; }
+  .sf-b2-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(15, 23, 42, 0.55);
+    overflow-x: auto;
+  }
+  .sf-b2-tab {
+    padding: 7px 13px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sf-b2-tab.active {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fef3c7;
+    border-color: rgba(245, 158, 11, 0.5);
+  }
+  .sf-b2-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
+  .sf-b2-panel { display: none; }
+  .sf-b2-panel.active { display: block; }
+
+  .sf-b2-card {
+    background: #1e293b;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .sf-b2-meta { font-size: 12.5px; color: #94a3b8; }
+  .sf-b2-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .sf-b2-input, .sf-b2-select {
+    background: #0f172a;
+    color: #f1f5f9;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 14px;
+    outline: none;
+  }
+  .sf-b2-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    color: #fff;
+    background: #6366f1;
+    white-space: nowrap;
+  }
+  .sf-b2-btn.sec { background: #334155; color: #e2e8f0; }
+  .sf-b2-btn.good { background: #059669; }
+  .sf-b2-btn.warn { background: #d97706; }
+  .sf-b2-btn.danger { background: #be123c; }
+
+  .sf-b2-timer-display {
+    text-align: center;
+    font-size: 52px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin: 12px 0;
+    font-variant-numeric: tabular-nums;
+    color: #f8fafc;
+  }
+  .sf-b2-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .sf-b2-check input { width: 18px; height: 18px; accent-color: #10b981; }
+
+  .sf-b2-energy-bar { display: flex; gap: 6px; margin-top: 8px; }
+  .sf-b2-energy-btn {
+    flex: 1;
+    padding: 9px 0;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: #0f172a;
+    color: #cbd5e1;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sf-b2-energy-btn.active {
+    background: #6366f1;
+    color: #fff;
+    border-color: #818cf8;
+  }
+
+  .sf-b2-bar {
+    height: 9px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.2);
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .sf-b2-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #10b981);
+    transition: width 0.2s ease;
+  }
+
+  @media (max-width: 600px) {
+    #sf-b2-fab { left: 14px; bottom: 64px; padding: 10px 14px; font-size: 12.5px; }
+    #sf-b2-modal { padding: 6px; align-items: flex-end; }
+    .sf-b2-box { max-height: 92vh; border-radius: 18px 18px 12px 12px; }
+    .sf-b2-input, .sf-b2-select { font-size: 16px; }
+    .sf-b2-timer-display { font-size: 44px; }
+  }
+</style>
+
+<button id="sf-b2-fab" type="button">⏱️ Focus & Nhịp sống</button>
+
+<div id="sf-b2-modal" role="dialog" aria-modal="true" aria-label="StudyFlow Focus, Dinh dưỡng & Giấc ngủ">
+  <div class="sf-b2-box" id="sf-b2-box">
+    <div class="sf-b2-head">
+      <h3>⏱️ Focus, 🍱 Dinh dưỡng & 🌙 Giấc ngủ</h3>
+      <button class="sf-b2-btn sec" id="sf-b2-close" type="button">Đóng</button>
+    </div>
+    <div class="sf-b2-tabs">
+      <button class="sf-b2-tab active" data-b2tab="focus" type="button">⏱️ Focus Timer</button>
+      <button class="sf-b2-tab" data-b2tab="meals" type="button">🍱 Ăn uống & Nước</button>
+      <button class="sf-b2-tab" data-b2tab="sleep" type="button">🌙 Giấc ngủ & Năng lượng</button>
+    </div>
+    <div class="sf-b2-body">
+      <!-- PANEL 1: FOCUS TIMER -->
+      <div class="sf-b2-panel active" id="b2-panel-focus">
+        <div class="sf-b2-card">
+          <div class="sf-b2-row" style="margin-top:0">
+            <select id="b2-f-sub" class="sf-b2-select" style="flex:1;min-width:150px"></select>
+            <select id="b2-f-preset" class="sf-b2-select">
+              <option value="25">25 phút (Pomodoro)</option>
+              <option value="50">50 phút (Deep Work)</option>
+              <option value="15">15 phút (Ôn nhanh)</option>
+              <option value="5">5 phút (Nghỉ ngắn)</option>
+            </select>
+          </div>
+          <div class="sf-b2-timer-display" id="b2-f-display">25:00</div>
+          <div class="sf-b2-row" style="justify-content:center">
+            <button id="b2-f-start" class="sf-b2-btn good" type="button">▶ Bắt đầu</button>
+            <button id="b2-f-pause" class="sf-b2-btn warn" type="button" style="display:none">⏸ Tạm dừng</button>
+            <button id="b2-f-reset" class="sf-b2-btn sec" type="button">↺ Đặt lại</button>
+            <button id="b2-f-log5" class="sf-b2-btn" type="button">+15p học bù</button>
+          </div>
+        </div>
+        <div class="sf-b2-card">
+          <div class="sf-b2-meta">Tổng thời gian tập trung hôm nay</div>
+          <div style="font-size:24px;font-weight:800;margin-top:4px" id="b2-f-total">0 phút</div>
+          <div id="b2-f-breakdown" class="sf-b2-meta" style="margin-top:6px"></div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: MEALS & HYDRATION -->
+      <div class="sf-b2-panel" id="b2-panel-meals">
+        <div class="sf-b2-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <div>
+              <strong>💧 Uống nước hôm nay</strong>
+              <div class="sf-b2-meta" id="b2-water-text">0 / 10 cốc (0.0L / 2.5L)</div>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="sf-b2-btn sec" id="b2-w-minus" type="button">-1</button>
+              <button class="sf-b2-btn good" id="b2-w-plus" type="button">+1 cốc (250ml)</button>
+            </div>
+          </div>
+          <div class="sf-b2-bar"><div class="sf-b2-fill" id="b2-w-fill" style="width:0%"></div></div>
+        </div>
+
+        <div class="sf-b2-card">
+          <strong style="display:block;margin-bottom:8px">🍱 Check bữa ăn (ưu tiên tăng cân 74 → 80 kg, không bò / cá hồi)</strong>
+          <label class="sf-b2-check"><input type="checkbox" data-meal="breakfast"> Bữa sáng đủ tinh bột + đạm (trứng / hủ tiếu / bánh mì...)</label>
+          <label class="sf-b2-check"><input type="checkbox" data-meal="lunch"> Bữa trưa cơm nhà (ức gà / đùi gà / heo / cá basa / đậu hũ)</label>
+          <label class="sf-b2-check"><input type="checkbox" data-meal="dinner"> Bữa tối đủ đạm + rau</label>
+          <label class="sf-b2-check"><input type="checkbox" data-meal="snack"> Bữa phụ sau tập (sữa / chuối / yến mạch)</label>
+          <div class="sf-b2-meta" id="b2-meal-sync-note" style="margin-top:6px">Đạt ≥ 3 bữa sẽ tự tick "Cơm nhà đạt chuẩn" bên Thẻ Tổng kết tuần.</div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: SLEEP & ENERGY -->
+      <div class="sf-b2-panel" id="b2-panel-sleep">
+        <div class="sf-b2-card">
+          <strong style="display:block;margin-bottom:6px">🌙 Ghi nhận giấc ngủ hôm nay</strong>
+          <div class="sf-b2-meta" style="margin-bottom:10px">
+            Gợi ý: Mục tiêu đi ngủ trước <strong>01:30</strong>, nghỉ mắt 10 phút trước khi ngủ để cơ hồi phục sau buổi gym.
+          </div>
+          <div class="sf-b2-row">
+            <label class="sf-b2-meta">Giờ ngủ:<br><input type="time" id="b2-s-sleep" class="sf-b2-input" value="01:30"></label>
+            <label class="sf-b2-meta">Giờ dậy:<br><input type="time" id="b2-s-wake" class="sf-b2-input" value="08:00"></label>
+            <button id="b2-s-save-time" class="sf-b2-btn good" type="button" style="align-self:flex-end">Lưu giờ ngủ</button>
+          </div>
+          <div class="sf-b2-meta" id="b2-s-duration" style="margin-top:8px"></div>
+        </div>
+
+        <div class="sf-b2-card">
+          <strong>⚡ Mức năng lượng hôm nay (1 = kiệt sức, 5 = sung sức)</strong>
+          <div class="sf-b2-energy-bar" id="b2-energy-bar">
+            <button class="sf-b2-energy-btn" data-en="1" type="button">1</button>
+            <button class="sf-b2-energy-btn" data-en="2" type="button">2</button>
+            <button class="sf-b2-energy-btn" data-en="3" type="button">3</button>
+            <button class="sf-b2-energy-btn" data-en="4" type="button">4</button>
+            <button class="sf-b2-energy-btn" data-en="5" type="button">5</button>
+          </div>
+          <div class="sf-b2-row" style="margin-top:12px">
+            <label class="sf-b2-check" style="flex:1;margin:0"><input type="checkbox" id="b2-s-rest-ok"> Giữ nhịp nghỉ ngơi ổn định hôm nay (tự đồng bộ Tổng kết tuần)</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const K_B2 = 'studyflow_b2_daily';
+  const K_WLOG = 'studyflow_weekly_logs';
+  const K_SUB = 'studyflow_b1_subjects';
+
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const write = (k, v) => {
+    localStorage.setItem(k, JSON.stringify(v));
+    if (window.__sfB2SchedulePush) window.__sfB2SchedulePush();
+  };
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  };
+
+  let allDays = read(K_B2, {});
+  const getToday = () => {
+    const t = todayISO();
+    if (!allDays[t]) {
+      allDays[t] = {
+        focusMins: 0,
+        focusBySubject: {},
+        water: 0,
+        meals: { breakfast: false, lunch: false, dinner: false, snack: false },
+        energy: 3,
+        sleepTime: '01:30',
+        wakeTime: '08:00'
+      };
+    }
+    return allDays[t];
+  };
+  const saveToday = (patchWeekly) => {
+    write(K_B2, allDays);
+    if (patchWeekly) {
+      const t = todayISO();
+      const logs = read(K_WLOG, {});
+      logs[t] = { ...(logs[t] || {}), ...patchWeekly };
+      localStorage.setItem(K_WLOG, JSON.stringify(logs));
+      if (window.__sfB1SchedulePush) window.__sfB1SchedulePush();
+    }
+  };
+
+  // Modal & Tabs
+  const modal = document.getElementById('sf-b2-modal');
+  const box = document.getElementById('sf-b2-box');
+  document.getElementById('sf-b2-fab').onclick = () => {
+    const h = new Date().getHours();
+    box.classList.toggle('night-soft', h >= 23 || h < 5);
+    modal.classList.add('open');
+    loadSubjectOptions();
+    renderAll();
+  };
+  document.getElementById('sf-b2-close').onclick = () => modal.classList.remove('open');
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+  document.querySelectorAll('.sf-b2-tab').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.sf-b2-tab, .sf-b2-panel').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('b2-panel-' + btn.dataset.b2tab).classList.add('active');
+    };
+  });
+
+  // ===== 1. FOCUS TIMER =====
+  let timerId = null;
+  let endAt = null;
+  let remainingSec = 25 * 60;
+  let sessionMinutes = 25;
+
+  function loadSubjectOptions() {
+    const sel = document.getElementById('b2-f-sub');
+    const subs = read(K_SUB, []);
+    const opts = subs.length ? subs.map(s => s.name) : ['Giải tích', 'Mạch điện', 'IELTS', 'Tự học khác'];
+    if (!opts.includes('Tự học khác')) opts.push('Tự học khác');
+    const cur = sel.value;
+    sel.innerHTML = opts.map(n => `<option value="${n.replace(/"/g,'&quot;')}">${n}</option>`).join('');
+    if (opts.includes(cur)) sel.value = cur;
+  }
+
+  function fmtSec(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = String(Math.floor(s / 60)).padStart(2, '0');
+    const r = String(s % 60).padStart(2, '0');
+    return `${m}:${r}`;
+  }
+
+  function updateTimerUI() {
+    document.getElementById('b2-f-display').textContent = fmtSec(remainingSec);
+    document.getElementById('b2-f-start').style.display = timerId ? 'none' : 'inline-block';
+    document.getElementById('b2-f-pause').style.display = timerId ? 'inline-block' : 'none';
+  }
+
+  function addFocusMinutes(mins) {
+    const day = getToday();
+    const sub = document.getElementById('b2-f-sub').value || 'Tự học khác';
+    day.focusMins = (day.focusMins || 0) + mins;
+    day.focusBySubject = day.focusBySubject || {};
+    day.focusBySubject[sub] = (day.focusBySubject[sub] || 0) + mins;
+    saveToday();
+    renderFocusStats();
+  }
+
+  function tick() {
+    remainingSec = Math.round((endAt - Date.now()) / 1000);
+    if (remainingSec <= 0) {
+      clearInterval(timerId);
+      timerId = null;
+      endAt = null;
+      remainingSec = 0;
+      updateTimerUI();
+      if (sessionMinutes >= 15) {
+        addFocusMinutes(sessionMinutes);
+        alert(`🎉 Hoàn thành ${sessionMinutes} phút tập trung!`);
+      } else {
+        alert('⏰ Hết giờ nghỉ — quay lại học tiếp nhé!');
+      }
+      remainingSec = Number(document.getElementById('b2-f-preset').value) * 60;
+    }
+    updateTimerUI();
+  }
+
+  document.getElementById('b2-f-preset').onchange = (e) => {
+    if (timerId) return;
+    sessionMinutes = Number(e.target.value) || 25;
+    remainingSec = sessionMinutes * 60;
+    updateTimerUI();
+  };
+  document.getElementById('b2-f-start').onclick = () => {
+    if (timerId) return;
+    endAt = Date.now() + remainingSec * 1000;
+    timerId = setInterval(tick, 500);
+    updateTimerUI();
+  };
+  document.getElementById('b2-f-pause').onclick = () => {
+    if (!timerId) return;
+    remainingSec = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+    clearInterval(timerId);
+    timerId = null;
+    endAt = null;
+    updateTimerUI();
+  };
+  document.getElementById('b2-f-reset').onclick = () => {
+    clearInterval(timerId);
+    timerId = null;
+    endAt = null;
+    sessionMinutes = Number(document.getElementById('b2-f-preset').value) || 25;
+    remainingSec = sessionMinutes * 60;
+    updateTimerUI();
+  };
+  document.getElementById('b2-f-log5').onclick = () => addFocusMinutes(15);
+
+  function renderFocusStats() {
+    const day = getToday();
+    document.getElementById('b2-f-total').textContent = `${day.focusMins || 0} phút`;
+    const entries = Object.entries(day.focusBySubject || {});
+    document.getElementById('b2-f-breakdown').innerHTML = entries.length
+      ? entries.map(([k, v]) => `• <b>${k}</b>: ${v} phút`).join('<br>')
+      : 'Chưa có phiên tập trung nào hôm nay.';
+  }
+
+  // ===== 2. MEALS & WATER =====
+  document.getElementById('b2-w-plus').onclick = () => {
+    const day = getToday();
+    day.water = Math.min(20, (day.water || 0) + 1);
+    saveToday();
+    renderMeals();
+  };
+  document.getElementById('b2-w-minus').onclick = () => {
+    const day = getToday();
+    day.water = Math.max(0, (day.water || 0) - 1);
+    saveToday();
+    renderMeals();
+  };
+  document.querySelectorAll('[data-meal]').forEach(cb => {
+    cb.onchange = () => {
+      const day = getToday();
+      day.meals = day.meals || {};
+      day.meals[cb.dataset.meal] = cb.checked;
+      const doneCount = Object.values(day.meals).filter(Boolean).length;
+      saveToday({ meal: doneCount >= 3 });
+      renderMeals();
+    };
+  });
+
+  function renderMeals() {
+    const day = getToday();
+    const w = day.water || 0;
+    const liters = (w * 0.25).toFixed(2);
+    document.getElementById('b2-water-text').textContent = `${w} / 10 cốc (${liters}L / 2.5L)`;
+    document.getElementById('b2-w-fill').style.width = `${Math.min(100, w * 10)}%`;
+    document.querySelectorAll('[data-meal]').forEach(cb => {
+      cb.checked = !!day.meals?.[cb.dataset.meal];
+    });
+    const doneCount = Object.values(day.meals || {}).filter(Boolean).length;
+    document.getElementById('b2-meal-sync-note').innerHTML = doneCount >= 3
+      ? `✅ Hôm nay đã đạt <b>${doneCount}/4 bữa</b> — đã tự tick "Cơm nhà đạt chuẩn" bên Thẻ Tổng kết tuần.`
+      : `Hiện đạt <b>${doneCount}/4 bữa</b>. Đạt ≥ 3 bữa sẽ tự tick "Cơm nhà đạt chuẩn" bên Thẻ Tổng kết tuần.`;
+  }
+
+  // ===== 3. SLEEP & ENERGY =====
+  function calcSleepHours(s, w) {
+    if (!s || !w) return '';
+    const [sh, sm] = s.split(':').map(Number);
+    const [wh, wm] = w.split(':').map(Number);
+    let mins = (wh * 60 + wm) - (sh * 60 + sm);
+    if (mins < 0) mins += 24 * 60;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `⏱️ Thời lượng ngủ ước tính: <b>${h} giờ ${m} phút</b>`;
+  }
+
+  document.getElementById('b2-s-save-time').onclick = () => {
+    const day = getToday();
+    day.sleepTime = document.getElementById('b2-s-sleep').value;
+    day.wakeTime = document.getElementById('b2-s-wake').value;
+    saveToday();
+    renderSleep();
+  };
+  document.querySelectorAll('[data-en]').forEach(btn => {
+    btn.onclick = () => {
+      const day = getToday();
+      day.energy = Number(btn.dataset.en);
+      saveToday();
+      renderSleep();
+    };
+  });
+  document.getElementById('b2-s-rest-ok').onchange = (e) => {
+    saveToday({ rest: e.target.checked });
+  };
+
+  function renderSleep() {
+    const day = getToday();
+    document.getElementById('b2-s-sleep').value = day.sleepTime || '01:30';
+    document.getElementById('b2-s-wake').value = day.wakeTime || '08:00';
+    document.getElementById('b2-s-duration').innerHTML = calcSleepHours(day.sleepTime, day.wakeTime);
+    document.querySelectorAll('[data-en]').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.en) === Number(day.energy || 3));
+    });
+    const logs = read(K_WLOG, {});
+    document.getElementById('b2-s-rest-ok').checked = !!logs[todayISO()]?.rest;
+  }
+
+  function renderAll() {
+    updateTimerUI();
+    renderFocusStats();
+    renderMeals();
+    renderSleep();
+  }
+
+  // Hook cho Firestore
+  window.__sfB2GetLocal = () => ({
+    studyflow_b2_daily: localStorage.getItem(K_B2) || '',
+    updatedAt: Date.now()
+  });
+  window.__sfB2ApplyRemote = (data) => {
+    if (!data || typeof data.studyflow_b2_daily !== 'string' || !data.studyflow_b2_daily) return;
+    localStorage.setItem(K_B2, data.studyflow_b2_daily);
+    allDays = read(K_B2, {});
+    if (modal.classList.contains('open')) renderAll();
+  };
+  let pushTimer = null;
+  window.__sfB2SchedulePush = () => {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => { if (window.__sfB2Push) window.__sfB2Push(); }, 700);
+  };
+})();
+</script>
+<!-- ===== END STUDYFLOW BATCH 2 ===== -->
 </body>
 </html>
