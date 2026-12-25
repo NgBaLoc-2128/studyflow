@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>StudyFlow — Học tập &amp; Sinh hoạt cá nhân</title>
   <style>
     :root {
@@ -555,7 +555,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="apple-touch-icon" href="./icon.svg">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" id="themeColorMeta" content="#0f172a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4870,4 +4870,578 @@ onAuthStateChanged(auth, (user) => {
 </script>
 <!-- ===== END STUDYFLOW BATCH 4 ===== -->
 </body>
+  <!-- ===== STUDYFLOW UI/UX POLISH PATCH (6 FIXES) ===== -->
+<style>
+  /* --- MỤC 1: GỠ BỎ THANH DƯỚI & FAB CHỒNG NHAU --- */
+  #sf-b4-dock,
+  #sf-wr-fab,
+  #sf-b1-fab,
+  #sf-b2-fab,
+  #sf-b3-fab,
+  #sf-p4-fab {
+    display: none !important;
+  }
+
+  /* Chừa khoảng trống đáy để nội dung không bị thanh nav che mất */
+  body {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* --- MỤC 1 & 6: DUY NHẤT 1 THANH BOTTOM NAV 5 TAB (SVG LUCIDE) --- */
+  #sf-unified-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9992;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    gap: 2px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(148, 163, 184, 0.2);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.32);
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  body.light-mode #sf-unified-nav,
+  [data-theme="light"] #sf-unified-nav {
+    background: rgba(248, 250, 252, 0.94);
+    border-top-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+  }
+
+  .sf-unav-btn {
+    position: relative;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.1;
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  }
+  .sf-unav-btn svg {
+    width: 21px;
+    height: 21px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .sf-unav-btn.active {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+  }
+  body.light-mode .sf-unav-btn,
+  [data-theme="light"] .sf-unav-btn {
+    color: #475569;
+  }
+  body.light-mode .sf-unav-btn.active,
+  [data-theme="light"] .sf-unav-btn.active {
+    color: #0284c7;
+    background: rgba(2, 132, 199, 0.12);
+  }
+  .sf-unav-btn:active { transform: scale(0.95); }
+
+  /* --- MỤC 3: NHÃN/BADGE THÔNG BÁO RÕ NGHĨA (KHÔNG DÙNG CHẤM ĐỎ TRẦN) --- */
+  .sf-badge-pill {
+    position: absolute;
+    top: 2px;
+    right: 8px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    box-shadow: 0 0 0 2px #0f172a;
+  }
+  .sf-badge-pill.update { background: #0ea5e9; }
+  .sf-badge-pill.hidden { display: none !important; }
+
+  .sf-notif-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    margin: 8px 12px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fecaca;
+    font: 600 12.5px/1.35 system-ui, -apple-system, sans-serif;
+  }
+  .sf-notif-banner.update {
+    background: rgba(14, 165, 233, 0.14);
+    border-color: rgba(14, 165, 233, 0.4);
+    color: #bae6fd;
+  }
+  .sf-notif-banner.hidden { display: none !important; }
+  .sf-notif-dismiss {
+    border: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: inherit;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* --- MỤC 1: BOTTOM SHEET "THÊM" --- */
+  #sf-more-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9995;
+    background: rgba(9, 13, 28, 0.65);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    align-items: flex-end;
+    justify-content: center;
+  }
+  #sf-more-overlay.open { display: flex; }
+
+  .sf-more-sheet {
+    width: min(520px, 100%);
+    background: #0f172a;
+    color: #f1f5f9;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-bottom: none;
+    padding: 12px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.5);
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  body.light-mode .sf-more-sheet,
+  [data-theme="light"] .sf-more-sheet {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.12);
+  }
+  .sf-more-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.45);
+    margin: 0 auto 12px;
+  }
+  .sf-more-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .sf-more-head h4 { margin: 0; font-size: 15px; font-weight: 700; }
+  .sf-more-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sf-more-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(30, 41, 59, 0.65);
+    color: inherit;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  body.light-mode .sf-more-item,
+  [data-theme="light"] .sf-more-item {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.1);
+  }
+  .sf-more-item svg {
+    width: 19px;
+    height: 19px;
+    stroke: #38bdf8;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+  .sf-more-item small {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+
+  /* --- MỤC 5: THU GỌN CHIỀU CAO THẺ (CARD DENSITY) TRÊN TỔNG QUAN --- */
+  .card,
+  .stat-card,
+  .summary-card,
+  .sf-wr-tile,
+  .sf-b1-card,
+  .sf-b2-card,
+  .sf-b3-card {
+    padding: 11px 12px !important;
+    min-height: 0 !important;
+  }
+  .cards-grid,
+  .stats-grid,
+  .sf-wr-grid {
+    gap: 8px !important;
+  }
+  #sf-next-action-line {
+    margin-top: 6px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.35;
+  }
+  body.light-mode #sf-next-action-line,
+  [data-theme="light"] #sf-next-action-line {
+    color: #334155;
+    background: rgba(2, 132, 199, 0.08);
+  }
+
+  /* Chuẩn hóa kích thước SVG gắn vào nút header */
+  .sf-inline-svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+  }
+</style>
+
+<!-- Thanh Bottom Nav duy nhất 5 tab với SVG Lucide -->
+<nav id="sf-unified-nav" aria-label="Điều hướng chính StudyFlow">
+  <button class="sf-unav-btn active" type="button" data-unav="overview" aria-label="Tổng quan" title="Tổng quan">
+    <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/></svg>
+    <span>Tổng quan</span>
+  </button>
+
+  <button class="sf-unav-btn" type="button" data-unav="subjects" aria-label="Học liệu và Môn học" title="Học liệu và Môn học">
+    <svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+    <span>Học liệu</span>
+  </button>
+
+  <button class="sf-unav-btn" type="button" data-unav="focus" aria-label="Focus Timer" title="Focus Timer">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+    <span>Focus</span>
+  </button>
+
+  <button class="sf-unav-btn" type="button" data-unav="lifestyle" aria-label="Lifestyle: Gym, Ăn uống, Ngủ" title="Lifestyle: Gym, Ăn uống, Ngủ">
+    <svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+    <span>Lifestyle</span>
+  </button>
+
+  <button class="sf-unav-btn" type="button" data-unav="more" id="sf-unav-more-btn" aria-label="Thêm công cụ và thông báo" title="Thêm công cụ và thông báo">
+    <span id="sf-more-badge" class="sf-badge-pill hidden" title="Thông báo mới"></span>
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+    <span>Thêm</span>
+  </button>
+</nav>
+
+<!-- Bottom Sheet "Thêm" -->
+<div id="sf-more-overlay" role="dialog" aria-modal="true" aria-label="Menu Thêm StudyFlow">
+  <div class="sf-more-sheet">
+    <div class="sf-more-handle"></div>
+    <div class="sf-more-head">
+      <h4>Công cụ StudyFlow</h4>
+      <button type="button" id="sf-more-close" class="sf-notif-dismiss" aria-label="Đóng menu Thêm" title="Đóng menu Thêm">Đóng</button>
+    </div>
+
+    <!-- Nhãn thông báo rõ nghĩa (tự ẩn khi đã xem) -->
+    <div id="sf-alert-banner" class="sf-notif-banner hidden" role="status">
+      <span id="sf-alert-text">Cảnh báo truy cập lạ</span>
+      <button type="button" id="sf-alert-ack" class="sf-notif-dismiss">Đã xem</button>
+    </div>
+
+    <div class="sf-more-grid">
+      <button type="button" class="sf-more-item" data-more-action="weekly">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>Tổng kết tuần<small>Tiến độ &amp; ghi hôm nay</small></span>
+      </button>
+
+      <button type="button" class="sf-more-item" data-more-action="gym">
+        <svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M2 9.5v5M22 9.5v5M6.5 12h11"/></svg>
+        <span>Môn &amp; Lịch Gym<small>Đổi lịch 2–6 buổi</small></span>
+      </button>
+
+      <button type="button" class="sf-more-item" data-more-action="analytics">
+        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
+        <span>Phân tích 28 ngày<small>Biểu đồ 74→80kg</small></span>
+      </button>
+
+      <button type="button" class="sf-more-item" data-more-action="hub">
+        <svg viewBox="0 0 24 24"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>
+        <span>Hub GĐ4 &amp; Backup<small>Quick-Add, JSON, PWA</small></span>
+      </button>
+
+      <button type="button" class="sf-more-item" data-more-action="search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span>Tìm nhanh<small>Ctrl + K</small></span>
+      </button>
+
+      <button type="button" class="sf-more-item" data-more-action="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span>Cài đặt &amp; Bảo mật<small>Mật khẩu &amp; Thiết bị</small></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const LIGHT_THEME_COLOR = '#f8fafc';
+  const DARK_THEME_COLOR = '#0f172a';
+  const K_ACK_NOTIF = 'sf_notif_ack_state';
+
+  // --- MỤC 2: ĐỒNG BỘ MÀU STATUS BAR (THEME-COLOR) THEO SÁNG/TỐI ---
+  function getThemeMeta() {
+    let meta = document.getElementById('themeColorMeta') || document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      meta.id = 'themeColorMeta';
+      document.head.appendChild(meta);
+    }
+    return meta;
+  }
+
+  function detectIsLightMode() {
+    const b = document.body;
+    const h = document.documentElement;
+    if (b.classList.contains('light-mode') || b.classList.contains('light') || h.dataset.theme === 'light' || b.dataset.theme === 'light') {
+      return true;
+    }
+    if (b.classList.contains('dark-mode') || b.classList.contains('dark') || h.dataset.theme === 'dark' || b.dataset.theme === 'dark') {
+      return false;
+    }
+    const bg = getComputedStyle(b).backgroundColor || '';
+    const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (m) {
+      const lum = (0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3]);
+      return lum > 155;
+    }
+    const hr = new Date().getHours();
+    return !(hr >= 23 || hr < 5);
+  }
+
+  function syncThemeColor() {
+    const meta = getThemeMeta();
+    meta.content = detectIsLightMode() ? LIGHT_THEME_COLOR : DARK_THEME_COLOR;
+  }
+
+  // Cho phép hàm toggle thủ công hoặc lịch 23:00–05:00 gọi trực tiếp
+  window.__sfSyncThemeColor = syncThemeColor;
+  syncThemeColor();
+
+  // Tự động theo dõi thay đổi class / data-theme trên html và body
+  const themeObs = new MutationObserver(syncThemeColor);
+  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
+  themeObs.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
+
+  // --- MỤC 4 & 6: GẮN ARIA-LABEL, TITLE & SVG CHO CÁC ICON BUTTON CŨ (👁️, ⚙️) ---
+  const SVG_ICONS = {
+    eye: '<svg class="sf-inline-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+    gear: '<svg class="sf-inline-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>'
+  };
+
+  function enhanceIconButtons() {
+    document.querySelectorAll('button').forEach((btn) => {
+      if (btn.closest('#sf-unified-nav') || btn.closest('#sf-more-overlay')) return;
+      const txt = (btn.textContent || '').trim();
+      if (txt === '👁️' || txt === '👁') {
+        btn.setAttribute('aria-label', 'Ẩn/hiện mật khẩu hoặc chế độ riêng tư');
+        btn.setAttribute('title', 'Ẩn/hiện mật khẩu hoặc chế độ riêng tư');
+        btn.innerHTML = SVG_ICONS.eye;
+      } else if (txt === '⚙️' || txt === '⚙') {
+        btn.setAttribute('aria-label', 'Cài đặt và bảo mật');
+        btn.setAttribute('title', 'Cài đặt và bảo mật');
+        btn.innerHTML = SVG_ICONS.gear;
+      }
+    });
+  }
+  enhanceIconButtons();
+
+  // --- MỤC 3: THÔNG BÁO RÕ NGHĨA & TỰ ẨN SAU KHI ĐÃ MỞ XEM ---
+  const badgeEl = document.getElementById('sf-more-badge');
+  const alertBanner = document.getElementById('sf-alert-banner');
+  const alertText = document.getElementById('sf-alert-text');
+  let currentAlertKey = '';
+
+  function refreshNotifState() {
+    const ack = localStorage.getItem(K_ACK_NOTIF) || '';
+    const updateToast = document.getElementById('sf-pwa-update-toast');
+    const hasUpdate = updateToast && updateToast.classList.contains('show');
+    const today = new Date().toISOString().slice(0, 10);
+
+    let dueDocs = 0;
+    try {
+      const subs = JSON.parse(localStorage.getItem('studyflow_b1_subjects') || '[]');
+      subs.forEach(s => (s.materials || []).forEach(m => {
+        if (m.nextReview && m.nextReview <= today) dueDocs++;
+      }));
+    } catch {}
+
+    let label = '';
+    let badgeTxt = '';
+    let isUpdate = false;
+    let key = '';
+
+    if (hasUpdate) {
+      label = 'Có bản cập nhật StudyFlow mới';
+      badgeTxt = 'Mới';
+      isUpdate = true;
+      key = 'update_' + today;
+    } else if (dueDocs > 0) {
+      label = `Có ${dueDocs} tài liệu đến hạn ôn hôm nay`;
+      badgeTxt = String(dueDocs);
+      key = `due_${dueDocs}_${today}`;
+    }
+
+    currentAlertKey = key;
+    if (!key || ack === key) {
+      badgeEl.classList.add('hidden');
+      alertBanner.classList.add('hidden');
+    } else {
+      badgeEl.textContent = badgeTxt;
+      badgeEl.classList.toggle('update', isUpdate);
+      badgeEl.classList.remove('hidden');
+      badgeEl.setAttribute('title', label);
+
+      alertText.textContent = label;
+      alertBanner.classList.toggle('update', isUpdate);
+      alertBanner.classList.remove('hidden');
+    }
+  }
+  document.getElementById('sf-alert-ack').onclick = () => {
+    if (currentAlertKey) localStorage.setItem(K_ACK_NOTIF, currentAlertKey);
+    badgeEl.classList.add('hidden');
+    alertBanner.classList.add('hidden');
+  };
+  refreshNotifState();
+
+  // --- MỤC 5: GẮN DÒNG "VIỆC KẾ TIẾP" GỌN NHẸ NẾU THẺ TỔNG QUAN CÒN TRỐNG ---
+  function injectNextActionLine() {
+    if (document.getElementById('sf-next-action-line')) return;
+    const host = document.querySelector('#sf-wr-content, .overview-card, .summary-card, main');
+    if (!host) return;
+    let nextText = 'Việc kế tiếp: Hoàn thành 1 phiên Focus 25 phút hoặc cập nhật cân nặng hôm nay.';
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const subs = JSON.parse(localStorage.getItem('studyflow_b1_subjects') || '[]');
+      for (const s of subs) {
+        const due = (s.materials || []).find(m => m.nextReview && m.nextReview <= today);
+        if (due) {
+          nextText = `Việc kế tiếp: Ôn lại "${due.title}" (${s.name}).`;
+          break;
+        }
+      }
+    } catch {}
+    const line = document.createElement('div');
+    line.id = 'sf-next-action-line';
+    line.textContent = nextText;
+    host.appendChild(line);
+  }
+  injectNextActionLine();
+
+  // --- MỤC 1: ĐIỀU KHIỂN THANH BOTTOM NAV 5 TAB & BOTTOM SHEET "THÊM" ---
+  const moreOverlay = document.getElementById('sf-more-overlay');
+  const openEl = (id) => { const el = document.getElementById(id); if (el) el.click(); };
+  const closeMore = () => moreOverlay.classList.remove('open');
+
+  document.getElementById('sf-more-close').onclick = closeMore;
+  moreOverlay.addEventListener('click', (e) => { if (e.target === moreOverlay) closeMore(); });
+
+  function setActiveNav(key) {
+    document.querySelectorAll('.sf-unav-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.unav === key);
+    });
+  }
+
+  document.querySelectorAll('.sf-unav-btn').forEach(btn => {
+    btn.onclick = () => {
+      const key = btn.dataset.unav;
+      if (key === 'overview') {
+        closeMore();
+        setActiveNav('overview');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (key === 'subjects') {
+        closeMore();
+        setActiveNav('subjects');
+        openEl('sf-b1-fab');
+      } else if (key === 'focus') {
+        closeMore();
+        setActiveNav('focus');
+        openEl('sf-b2-fab');
+      } else if (key === 'lifestyle') {
+        closeMore();
+        setActiveNav('lifestyle');
+        openEl('sf-b2-fab');
+        setTimeout(() => {
+          const mealTab = document.querySelector('[data-b2tab="meals"]');
+          if (mealTab) mealTab.click();
+        }, 40);
+      } else if (key === 'more') {
+        setActiveNav('more');
+        refreshNotifState();
+        moreOverlay.classList.add('open');
+      }
+    };
+  });
+
+  document.querySelectorAll('[data-more-action]').forEach(item => {
+    item.onclick = () => {
+      const act = item.dataset.moreAction;
+      closeMore();
+      if (act === 'weekly') openEl('sf-wr-fab');
+      else if (act === 'gym') {
+        openEl('sf-b1-fab');
+        setTimeout(() => {
+          const gymTab = document.querySelector('[data-b1tab="gym"]');
+          if (gymTab) gymTab.click();
+        }, 40);
+      } else if (act === 'analytics') openEl('sf-b3-fab');
+      else if (act === 'hub') openEl('sf-p4-fab');
+      else if (act === 'search') openEl('sf-b4-cmd-btn');
+      else if (act === 'settings') {
+        const gearBtn = document.querySelector('button[title="Cài đặt và bảo mật"]');
+        if (gearBtn) gearBtn.click();
+        else openEl('sf-p4-fab');
+      }
+    };
+  });
+})();
+</script>
+<!-- ===== END STUDYFLOW UI/UX POLISH PATCH ===== -->
 </html>
